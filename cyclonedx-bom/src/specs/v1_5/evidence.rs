@@ -25,7 +25,7 @@ use crate::{
     prelude::NormalizedString,
     utilities::{convert_optional, convert_vec},
     xml::{
-        attribute_or_error, optional_attribute, read_f32_tag, read_list_tag, read_simple_tag,
+        attribute_or_error, optional_attribute, read_f64_tag, read_list_tag, read_simple_tag,
         read_u32_tag, to_xml_read_error, to_xml_write_error, unexpected_element_error,
         write_close_tag, write_simple_tag, write_start_tag, FromXml, ToInnerXml, ToXml,
     },
@@ -489,7 +489,7 @@ impl FromXml for Frame {
 pub(crate) struct Identity {
     pub(crate) field: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) confidence: Option<f32>,
+    pub(crate) confidence: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) methods: Option<Methods>,
     /// A list of tools references.
@@ -503,7 +503,7 @@ impl From<Identity> for models::component::Identity {
             field: models::component::IdentityField::new_unchecked(other.field),
             confidence: other
                 .confidence
-                .map(models::component::ConfidenceScore::new),
+                .map(models::component::ConfidenceScore::from_f64),
             concluded_value: None,
             methods: convert_optional(other.methods),
             tools: convert_optional(other.tools),
@@ -515,7 +515,7 @@ impl From<models::component::Identity> for Identity {
     fn from(other: models::component::Identity) -> Self {
         Self {
             field: other.field.to_string(),
-            confidence: other.confidence.map(|s| s.get()),
+            confidence: other.confidence.map(|s| s.to_f64()),
             methods: convert_optional(other.methods),
             tools: convert_optional(other.tools),
         }
@@ -570,7 +570,7 @@ impl FromXml for Identity {
         Self: Sized,
     {
         let mut field: Option<String> = None;
-        let mut confidence: Option<f32> = None;
+        let mut confidence: Option<f64> = None;
         let mut methods: Option<Methods> = None;
         let mut tools: Option<ToolsReferences> = None;
 
@@ -588,7 +588,7 @@ impl FromXml for Identity {
                 reader::XmlEvent::StartElement { name, .. }
                     if name.local_name == CONFIDENCE_TAG =>
                 {
-                    confidence = Some(read_f32_tag(event_reader, &name)?);
+                    confidence = Some(read_f64_tag(event_reader, &name)?);
                 }
 
                 reader::XmlEvent::StartElement {
@@ -709,7 +709,7 @@ impl FromXml for Methods {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Method {
     pub(crate) technique: String,
-    pub(crate) confidence: f32,
+    pub(crate) confidence: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) value: Option<String>,
 }
@@ -718,7 +718,7 @@ impl From<Method> for models::component::Method {
     fn from(other: Method) -> Self {
         Self {
             technique: other.technique,
-            confidence: models::component::ConfidenceScore::new(other.confidence),
+            confidence: models::component::ConfidenceScore::from_f64(other.confidence),
             value: convert_optional(other.value),
         }
     }
@@ -728,7 +728,7 @@ impl From<models::component::Method> for Method {
     fn from(other: models::component::Method) -> Self {
         Self {
             technique: other.technique,
-            confidence: other.confidence.get(),
+            confidence: other.confidence.to_f64(),
             value: convert_optional(other.value),
         }
     }
@@ -765,7 +765,7 @@ impl FromXml for Method {
         Self: Sized,
     {
         let mut technique: Option<String> = None;
-        let mut confidence: Option<f32> = None;
+        let mut confidence: Option<f64> = None;
         let mut value: Option<String> = None;
 
         let mut got_end_tag = false;
@@ -782,7 +782,7 @@ impl FromXml for Method {
                 reader::XmlEvent::StartElement { name, .. }
                     if name.local_name == CONFIDENCE_TAG =>
                 {
-                    confidence = Some(read_f32_tag(event_reader, &name)?);
+                    confidence = Some(read_f64_tag(event_reader, &name)?);
                 }
 
                 reader::XmlEvent::StartElement { name, .. } if name.local_name == VALUE_TAG => {

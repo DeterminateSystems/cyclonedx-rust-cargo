@@ -555,6 +555,36 @@ fn certificate_state_or_extension_mixing_one_of_arms_is_rejected() {
 }
 
 #[test]
+fn evidence_confidence_keeps_full_precision() {
+    for version in V1_5_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [{
+                    "type": "library",
+                    "name": "library",
+                    "evidence": { "identity": identity_for(version) }
+                }]
+            }),
+        );
+    }
+}
+
+/// 1.5 has a single identity object, later versions a list of them
+fn identity_for(version: SpecVersion) -> Value {
+    let identity = json!({
+        "field": "purl",
+        "confidence": 0.123456789,
+        "methods": [{ "technique": "hash-comparison", "confidence": 0.1 }]
+    });
+    if version == SpecVersion::V1_5 {
+        identity
+    } else {
+        json!([identity])
+    }
+}
+
+#[test]
 fn deprecated_single_identity_object_is_written_as_a_list() {
     let identity = json!({ "field": "purl", "confidence": 1.0 });
     for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
