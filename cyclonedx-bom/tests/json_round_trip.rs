@@ -753,3 +753,19 @@ fn component_data_is_a_list() {
         );
     }
 }
+
+#[test]
+fn component_data_sensitive_data_is_a_list() {
+    for version in V1_5_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [{
+                    "type": "data",
+                    "name": "customer records",
+                    "data": [{ "type": "dataset", "sensitiveData": ["PII", "PHI"] }]
+                }]
+            }),
+        );
+    }
+}

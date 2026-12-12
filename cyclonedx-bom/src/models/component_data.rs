@@ -37,7 +37,7 @@ pub struct ComponentData {
     pub name: Option<String>,
     pub contents: Option<DataContents>,
     pub classification: Option<String>,
-    pub sensitive_data: Option<String>,
+    pub sensitive_data: Option<Vec<String>>,
     pub graphics: Option<GraphicsCollection>,
     pub description: Option<String>,
     pub governance: Option<DataGovernance>,
