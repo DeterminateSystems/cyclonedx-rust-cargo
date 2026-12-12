@@ -1,7 +1,8 @@
 ---
 source: cyclonedx-bom/tests/specification_tests_v1_4.rs
+assertion_line: 27
 expression: bom_output
-input_file: cyclonedx-bom/tests/data/1.4/valid-release-notes-1.4.xml
+input_file: cyclonedx-bom/tests/spec/1.4/valid-release-notes-1.4.xml
 ---
 <?xml version="1.0" encoding="utf-8"?>
 <bom xmlns="http://cyclonedx.org/schema/bom/1.4" serialNumber="urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79" version="1">
@@ -9,6 +10,55 @@ input_file: cyclonedx-bom/tests/data/1.4/valid-release-notes-1.4.xml
     <component type="library">
       <name>acme-example</name>
       <version>1.0.0</version>
+      <releaseNotes>
+        <type>major</type>
+        <title>My new release</title>
+        <featuredImage>https://example.com/featured_image.png</featuredImage>
+        <socialImage>https://example.com/social_image.png</socialImage>
+        <description>The main description of your release</description>
+        <timestamp>2021-09-17T00:51:18+00:00</timestamp>
+        <aliases>
+          <alias>Project Orion</alias>
+        </aliases>
+        <tags>
+          <tag>CMS</tag>
+          <tag>SEO</tag>
+          <tag>wysiwyg</tag>
+        </tags>
+        <resolves>
+          <issue type="enhancement">
+            <id>JIRA-17240</id>
+            <description>Great new feature that does something</description>
+            <source>
+              <name>Acme Org</name>
+              <url>https://issues.example.com/17240</url>
+            </source>
+          </issue>
+          <issue type="security">
+            <id>CVE-2019-9997</id>
+            <name>CVE-2019-9997</name>
+            <description>A security issue was fixed that did something bad</description>
+            <source>
+              <name>NVD</name>
+              <url>https://nvd.nist.gov/vuln/detail/CVE-2019-9997</url>
+            </source>
+            <references>
+              <url>http://some/other/site-1</url>
+              <url>http://some/other/site-2</url>
+            </references>
+          </issue>
+        </resolves>
+        <notes>
+          <note>
+            <locale>en-US</locale>
+            <text content-type="text/html" encoding="base64">PGgxPk15IG5ldyByZWxlYXNlPGgxPgo8cD5SZWxlYXNlIG5vdGVzIGhlcmU8L3A+</text>
+          </note>
+          <note>
+            <locale>es</locale>
+            <text content-type="text/html" encoding="base64">PGgxPk15IG5ldyByZWxlYXNlPGgxPgo8cD5Ob3RhcyBkZSBsYSB2ZXJzacOzbiBhcXXDrTwvcD4=</text>
+          </note>
+        </notes>
+      </releaseNotes>
     </component>
   </components>
   <services>

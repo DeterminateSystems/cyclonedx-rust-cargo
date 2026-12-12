@@ -923,6 +923,7 @@ mod test {
                 properties: None,
                 components: None,
                 evidence: None,
+                release_notes: None,
                 signature: None,
                 model_card: None,
                 data: None,

@@ -42,6 +42,7 @@ pub mod modelcard;
 pub mod organization;
 pub mod patent;
 pub mod property;
+pub mod release_notes;
 pub mod service;
 pub mod signature;
 pub mod tool;

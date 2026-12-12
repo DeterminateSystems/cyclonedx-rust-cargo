@@ -793,3 +793,44 @@ fn component_data_sensitive_data_is_a_list() {
         );
     }
 }
+
+fn example_release_notes() -> Value {
+    json!({
+        "type": "major",
+        "title": "My new release",
+        "featuredImage": "https://example.com/featured.png",
+        "socialImage": "https://example.com/social.png",
+        "description": "This release is great",
+        "timestamp": "2021-01-01T00:00:00Z",
+        "aliases": ["First release"],
+        "tags": ["beta"],
+        "resolves": [{
+            "type": "security",
+            "id": "CVE-2021-44228",
+            "name": "Log4Shell",
+            "source": { "name": "NVD", "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-44228" },
+            "references": ["https://logging.apache.org/log4j/2.x/security.html"]
+        }],
+        "notes": [{
+            "locale": "en-US",
+            "text": { "contentType": "text/plain", "content": "Some notes" }
+        }],
+        "properties": [{ "name": "foo", "value": "bar" }]
+    })
+}
+
+#[test]
+fn component_release_notes() {
+    for version in V1_4_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [{
+                    "type": "library",
+                    "name": "library",
+                    "releaseNotes": example_release_notes()
+                }]
+            }),
+        );
+    }
+}

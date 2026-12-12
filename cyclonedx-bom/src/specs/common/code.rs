@@ -614,7 +614,7 @@ impl FromXml for Diff {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-struct Issue {
+pub(crate) struct Issue {
     #[serde(rename = "type")]
     issue_type: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -778,7 +778,7 @@ impl FromXml for Issue {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-struct Source {
+pub(crate) struct Source {
     #[serde(skip_serializing_if = "Option::is_none")]
     name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
