@@ -1215,6 +1215,7 @@ impl FromXml for Considerations {
 /// An `ethicalConsideration`, the `risk` definition in the JSON schema.
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct Risk {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) name: Option<String>,
@@ -1301,6 +1302,7 @@ impl FromXml for Risk {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct FairnessAssessment {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) group_at_risk: Option<String>,

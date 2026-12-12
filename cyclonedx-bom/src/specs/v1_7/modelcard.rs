@@ -1239,6 +1239,7 @@ impl FromXml for Considerations {
 /// An `ethicalConsideration`, the `risk` definition in the JSON schema.
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct Risk {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) name: Option<String>,
@@ -1325,6 +1326,7 @@ impl FromXml for Risk {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct FairnessAssessment {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) group_at_risk: Option<String>,
@@ -1656,6 +1658,7 @@ impl FromXml for MLParameter {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct EnvironmentalConsiderations {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) energy_consumptions: Option<Vec<EnergyConsumption>>,
@@ -1760,6 +1763,7 @@ impl FromXml for EnvironmentalConsiderations {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct EnergyConsumption {
     pub(crate) activity: String,
     pub(crate) energy_providers: Vec<EnergyProvider>,
@@ -1939,6 +1943,7 @@ impl FromXml for EnergyConsumption {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct EnergyProvider {
     #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
     pub(crate) bom_ref: Option<String>,
@@ -2103,6 +2108,7 @@ impl FromXml for EnergyProvider {
 /// unit is allowed.
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct Measure {
     #[serde(serialize_with = "serialize_measure_value")]
     pub(crate) value: f64,

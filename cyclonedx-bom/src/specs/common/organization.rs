@@ -339,6 +339,7 @@ impl FromXml for OrganizationalEntity {
 /// An address, added in 1.6, see `postalAddress` in the schema
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct PostalAddress {
     #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
     pub(crate) bom_ref: Option<String>,

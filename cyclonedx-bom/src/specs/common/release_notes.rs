@@ -37,6 +37,7 @@ use crate::{
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct ReleaseNotes {
     #[serde(rename = "type")]
     release_type: String,
@@ -275,6 +276,7 @@ impl FromXml for ReleaseNotes {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct Note {
     #[serde(skip_serializing_if = "Option::is_none")]
     locale: Option<String>,
