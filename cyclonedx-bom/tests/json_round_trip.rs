@@ -846,3 +846,25 @@ fn service_release_notes() {
         );
     }
 }
+
+#[test]
+fn jsf_signer_fields() {
+    let signer = json!({
+        "algorithm": "ES256",
+        "keyId": "example.com:p256",
+        "publicKey": { "kty": "EC", "crv": "P-256", "x": "6BKxpty8cI", "y": "mCbcvUzm44j3Lt2b5BPyQloQ91tf2D2V-gzeUxWaUdg" },
+        "certificatePath": ["MIIB-TCCAVigAwIBAgIGAWFcc4YkMAwGCCqGSM49BAMEBQAw"],
+        "excludes": ["notSigned"],
+        "value": "ybT1qz5zHNi4Ndc6y7Zhamuf51IqXkPkZwjH1XcC-KSuBiaQplTw6Jasf2MbCLg3CF7PAdnMO__WSLwvI5r2jA"
+    });
+    for version in V1_4_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [{ "type": "library", "name": "single", "signature": signer.clone() }],
+                "services": [{ "name": "signers", "signature": { "signers": [signer.clone()] } }],
+                "signature": { "chain": [signer.clone()] }
+            }),
+        );
+    }
+}

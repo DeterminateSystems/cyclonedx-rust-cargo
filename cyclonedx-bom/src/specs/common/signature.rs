@@ -25,11 +25,20 @@ use crate::{
     xml::{read_list_tag, read_simple_tag, to_xml_read_error, unexpected_element_error, FromXml},
 };
 
-/// For now the [`Signer`] struct only holds algorithm and value
+/// A JSF signer, see the `signer` definition in `jsf-0.82.schema.json`
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct Signer {
     /// Signature algorithm.
     pub algorithm: Algorithm,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub public_key: Option<PublicKey>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub certificate_path: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub excludes: Option<Vec<String>>,
     /// The signature data.
     pub value: String,
 }
@@ -38,7 +47,53 @@ impl Signer {
     pub fn new(algorithm: &str, value: &str) -> Self {
         Self {
             algorithm: Algorithm::new_unchecked(algorithm),
+            key_id: None,
+            public_key: None,
+            certificate_path: None,
+            excludes: None,
             value: value.to_string(),
+        }
+    }
+}
+
+/// A JSF public key, a JWK holding only the public key parameters
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct PublicKey {
+    pub kty: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub crv: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub x: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub y: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub n: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub e: Option<String>,
+}
+
+impl From<models::signature::PublicKey> for PublicKey {
+    fn from(other: models::signature::PublicKey) -> Self {
+        Self {
+            kty: other.kty.to_string(),
+            crv: other.crv,
+            x: other.x,
+            y: other.y,
+            n: other.n,
+            e: other.e,
+        }
+    }
+}
+
+impl From<PublicKey> for models::signature::PublicKey {
+    fn from(other: PublicKey) -> Self {
+        Self {
+            kty: models::signature::KeyType::new_unchecked(other.kty),
+            crv: other.crv,
+            x: other.x,
+            y: other.y,
+            n: other.n,
+            e: other.e,
         }
     }
 }
@@ -86,10 +141,7 @@ impl FromXml for Signer {
             element: element_name.local_name.to_string(),
         })?;
 
-        Ok(Self {
-            algorithm: Algorithm::new_unchecked(algorithm.as_str()),
-            value,
-        })
+        Ok(Self::new(&algorithm, &value))
     }
 }
 
@@ -151,6 +203,10 @@ impl From<models::signature::Signer> for Signer {
     fn from(signer: models::signature::Signer) -> Self {
         Self {
             algorithm: signer.algorithm.into(),
+            key_id: signer.key_id,
+            public_key: signer.public_key.map(Into::into),
+            certificate_path: signer.certificate_path,
+            excludes: signer.excludes,
             value: signer.value,
         }
     }
@@ -160,6 +216,10 @@ impl From<Signer> for models::signature::Signer {
     fn from(signer: Signer) -> Self {
         Self {
             algorithm: signer.algorithm.into(),
+            key_id: signer.key_id,
+            public_key: signer.public_key.map(Into::into),
+            certificate_path: signer.certificate_path,
+            excludes: signer.excludes,
             value: signer.value,
         }
     }
