@@ -66,15 +66,19 @@ input_file: cyclonedx-bom/tests/spec/1.5/valid-machine-learning-1.5.xml
         <considerations>
           <users>
             <user>Who are the intended users of the model?</user>
+            <user>Data scientists and ML researchers</user>
           </users>
           <useCases>
             <useCase>Who are the intended users of the model?</useCase>
+            <useCase>Text-to-image generation for creative applications</useCase>
           </useCases>
           <technicalLimitations>
             <technicalLimitation>What are the known technical limitations of the model?</technicalLimitation>
+            <technicalLimitation>Limited performance on non-photographic styles</technicalLimitation>
           </technicalLimitations>
           <performanceTradeoffs>
             <performanceTradeoff>What are the known tradeoffs in accuracy/performance of the model?</performanceTradeoff>
+            <performanceTradeoff>Higher resolution output requires more computational resources</performanceTradeoff>
           </performanceTradeoffs>
           <ethicalConsiderations>
             <ethicalConsideration>
@@ -91,6 +95,10 @@ input_file: cyclonedx-bom/tests/spec/1.5/valid-machine-learning-1.5.xml
             </fairnessAssessment>
           </fairnessAssessments>
         </considerations>
+        <properties>
+          <property name="modelcard:custom-property">custom-value</property>
+          <property name="modelcard:another-custom-property">another-custom-value</property>
+        </properties>
       </modelCard>
     </component>
   </components>
