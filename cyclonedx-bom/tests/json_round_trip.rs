@@ -585,6 +585,26 @@ fn identity_for(version: SpecVersion) -> Value {
 }
 
 #[test]
+fn declaration_scores_keep_full_precision() {
+    for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+        assert_round_trip(
+            version,
+            json!({
+                "declarations": {
+                    "attestations": [{
+                        "map": [{
+                            "requirement": "requirement-1",
+                            "conformance": { "score": 0.123456789, "rationale": "r" },
+                            "confidence": { "score": 0.987654321, "rationale": "r" }
+                        }]
+                    }]
+                }
+            }),
+        );
+    }
+}
+
+#[test]
 fn deprecated_single_identity_object_is_written_as_a_list() {
     let identity = json!({ "field": "purl", "confidence": 1.0 });
     for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
