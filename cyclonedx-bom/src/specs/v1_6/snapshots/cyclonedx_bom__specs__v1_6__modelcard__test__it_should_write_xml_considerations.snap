@@ -1,0 +1,33 @@
+---
+source: cyclonedx-bom/src/specs/v1_6/modelcard.rs
+expression: xml_output
+---
+<?xml version="1.0" encoding="utf-8"?>
+<considerations>
+  <users>
+    <user>Data scientists</user>
+  </users>
+  <useCases>
+    <useCase>Image generation</useCase>
+  </useCases>
+  <technicalLimitations>
+    <technicalLimitation>Limited resolution</technicalLimitation>
+  </technicalLimitations>
+  <performanceTradeoffs>
+    <performanceTradeoff>Speed over accuracy</performanceTradeoff>
+  </performanceTradeoffs>
+  <ethicalConsiderations>
+    <ethicalConsideration>
+      <name>Bias</name>
+      <mitigationStrategy>Balanced training data</mitigationStrategy>
+    </ethicalConsideration>
+  </ethicalConsiderations>
+  <fairnessAssessments>
+    <fairnessAssessment>
+      <groupAtRisk>Minorities</groupAtRisk>
+      <benefits>Representation</benefits>
+      <harms>Stereotyping</harms>
+      <mitigationStrategy>Review</mitigationStrategy>
+    </fairnessAssessment>
+  </fairnessAssessments>
+</considerations>
