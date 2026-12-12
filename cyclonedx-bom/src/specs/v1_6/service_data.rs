@@ -293,6 +293,7 @@ pub(crate) mod test {
                     OrganizationalEntity {
                         bom_ref: None,
                         name: Some("Customer Name".to_string()),
+                        address: None,
                         url: None,
                         contact: None,
                     },

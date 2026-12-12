@@ -840,6 +840,7 @@ mod test {
             supplier: Some(OrganizationalEntity {
                 bom_ref: None,
                 name: Some(NormalizedString::new("name")),
+                address: None,
                 url: None,
                 contact: None,
             }),
@@ -1049,6 +1050,7 @@ mod test {
             supplier: Some(OrganizationalEntity {
                 bom_ref: None,
                 name: Some(NormalizedString("invalid\tname".to_string())),
+                address: None,
                 url: None,
                 contact: None,
             }),

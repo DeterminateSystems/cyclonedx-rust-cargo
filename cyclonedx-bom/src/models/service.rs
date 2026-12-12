@@ -332,6 +332,7 @@ mod test {
             provider: Some(OrganizationalEntity {
                 bom_ref: None,
                 name: Some(NormalizedString("invalid\tname".to_string())),
+                address: None,
                 url: None,
                 contact: None,
             }),

@@ -439,6 +439,7 @@ pub(crate) mod test {
         LicenseContact::Organization(OrganizationalEntity {
             bom_ref: Some("licensee-1".to_string()),
             name: Some("licensee name".to_string()),
+            address: None,
             url: None,
             contact: None,
         })
@@ -459,6 +460,7 @@ pub(crate) mod test {
         LicenseContact::Organization(OrganizationalEntity {
             bom_ref: Some("purchaser-1".to_string()),
             name: Some("purchaser name".to_string()),
+            address: None,
             url: None,
             contact: None,
         })
@@ -490,6 +492,7 @@ pub(crate) mod test {
         let expected = LicenseContact::Organization(OrganizationalEntity {
             bom_ref: None,
             name: Some("Acme Inc".to_string()),
+            address: None,
             url: None,
             contact: Some(vec![OrganizationalContact {
                 bom_ref: None,
@@ -506,6 +509,7 @@ pub(crate) mod test {
         let expected = LicenseContact::Organization(OrganizationalEntity {
             bom_ref: None,
             name: Some("Acme Inc".to_string()),
+            address: None,
             url: None,
             contact: Some(vec![OrganizationalContact {
                 bom_ref: None,
@@ -567,6 +571,7 @@ pub(crate) mod test {
             licensor: Some(LicenseContact::Organization(OrganizationalEntity {
                 bom_ref: None,
                 name: Some("Acme Inc".to_string()),
+                address: None,
                 url: None,
                 contact: Some(vec![OrganizationalContact {
                     bom_ref: None,
@@ -578,6 +583,7 @@ pub(crate) mod test {
             licensee: Some(LicenseContact::Organization(OrganizationalEntity {
                 bom_ref: None,
                 name: Some("Example Co.".to_string()),
+                address: None,
                 url: None,
                 contact: None,
             })),

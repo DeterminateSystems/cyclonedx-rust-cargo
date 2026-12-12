@@ -89,6 +89,7 @@ impl From<OrganizationOrIndividualJson> for OrganizationOrIndividual {
             Self::Organization(OrganizationalEntity {
                 bom_ref: other.bom_ref,
                 name: other.name,
+                address: None,
                 url: other.url,
                 contact: other.contact,
             })
@@ -1286,6 +1287,7 @@ pub(crate) mod test {
                 PatentAsserter::Organization(OrganizationalEntity {
                     bom_ref: None,
                     name: Some("Partner".to_string()),
+                    address: None,
                     url: None,
                     contact: Some(vec![OrganizationalContact {
                         bom_ref: None,

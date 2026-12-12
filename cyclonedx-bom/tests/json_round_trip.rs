@@ -868,3 +868,29 @@ fn jsf_signer_fields() {
         );
     }
 }
+
+#[test]
+fn organizational_entity_address() {
+    let entity = json!({
+        "name": "Acme Inc",
+        "address": {
+            "bom-ref": "acme-hq",
+            "country": "US",
+            "region": "Texas",
+            "locality": "Austin",
+            "postOfficeBoxNumber": "901",
+            "postalCode": "78758",
+            "streetAddress": "100 Main Street"
+        },
+        "url": ["https://example.com"]
+    });
+    for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+        assert_round_trip(
+            version,
+            json!({
+                "metadata": { "manufacturer": entity.clone() },
+                "components": [{ "type": "library", "name": "library", "supplier": entity.clone() }]
+            }),
+        );
+    }
+}

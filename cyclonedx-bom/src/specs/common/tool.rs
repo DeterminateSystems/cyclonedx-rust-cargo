@@ -576,6 +576,7 @@ pub(crate) mod base {
                 provider: Some(OrganizationalEntity {
                     bom_ref: None,
                     name: Some("Acme Org".to_string()),
+                    address: None,
                     url: Some(vec!["https://example.com".to_string()]),
                     contact: None,
                 }),

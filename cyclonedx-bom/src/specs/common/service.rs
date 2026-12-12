@@ -1023,6 +1023,7 @@ pub(crate) mod base {
                         OrganizationalEntity {
                             bom_ref: None,
                             name: Some("Organization 1".to_string()),
+                            address: None,
                             url: None,
                             contact: None,
                         },
@@ -1064,6 +1065,7 @@ pub(crate) mod base {
                                 name: Some(NormalizedString::new_unchecked(
                                     "Organization 1".to_string(),
                                 )),
+                                address: None,
                                 url: None,
                                 contact: None,
                             },
