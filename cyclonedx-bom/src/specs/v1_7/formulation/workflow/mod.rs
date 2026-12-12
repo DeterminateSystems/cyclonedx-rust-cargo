@@ -677,15 +677,15 @@ mod test {
                 }]),
                 runtime_topology: Some(vec![Dependency {
                     dependency_ref: "component-1".into(),
-                    depends_on: vec![],
-                    provides: vec![],
+                    depends_on: None,
+                    provides: None,
                 }]),
                 properties: None,
             }]),
             task_dependencies: Some(vec![Dependency {
                 dependency_ref: "task-1".into(),
-                depends_on: vec![],
-                provides: vec![],
+                depends_on: None,
+                provides: None,
             }]),
             task_types: vec![TaskType("clean".into()), TaskType("build".into())],
             trigger: Some(Trigger {
@@ -881,8 +881,8 @@ mod test {
             }]),
             runtime_topology: Some(vec![Dependency {
                 dependency_ref: "component-r".into(),
-                depends_on: vec![],
-                provides: vec![],
+                depends_on: None,
+                provides: None,
             }]),
             properties: Some(Properties(vec![Property {
                 name: "Foo".into(),

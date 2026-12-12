@@ -1,7 +1,8 @@
 ---
 source: cyclonedx-bom/tests/specification_tests_v1_4.rs
+assertion_line: 58
 expression: bom_output
-input_file: cyclonedx-bom/tests/data/1.4/valid-dependency-1.4.json
+input_file: cyclonedx-bom/tests/spec/1.4/valid-dependency-1.4.json
 ---
 {
   "bomFormat": "CycloneDX",
@@ -30,7 +31,8 @@ input_file: cyclonedx-bom/tests/data/1.4/valid-dependency-1.4.json
   ],
   "dependencies": [
     {
-      "ref": "library-a"
+      "ref": "library-a",
+      "dependsOn": []
     },
     {
       "ref": "library-b",

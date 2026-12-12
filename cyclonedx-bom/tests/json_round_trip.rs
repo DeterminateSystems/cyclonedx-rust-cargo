@@ -605,6 +605,34 @@ fn declaration_scores_keep_full_precision() {
 }
 
 #[test]
+fn empty_depends_on_and_provides_are_kept() {
+    for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [
+                    { "type": "library", "name": "a", "bom-ref": "a" },
+                    { "type": "library", "name": "b", "bom-ref": "b" }
+                ],
+                "dependencies": [
+                    { "ref": "a", "dependsOn": ["b"] },
+                    { "ref": "b", "dependsOn": [], "provides": [] }
+                ]
+            }),
+        );
+    }
+    for version in [SpecVersion::V1_4, SpecVersion::V1_5] {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [{ "type": "library", "name": "a", "bom-ref": "a" }],
+                "dependencies": [{ "ref": "a", "dependsOn": [] }]
+            }),
+        );
+    }
+}
+
+#[test]
 fn deprecated_single_identity_object_is_written_as_a_list() {
     let identity = json!({ "field": "purl", "confidence": 1.0 });
     for version in [SpecVersion::V1_6, SpecVersion::V1_7] {

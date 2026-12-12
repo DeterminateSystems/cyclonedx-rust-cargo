@@ -85,11 +85,11 @@ pub(crate) mod base {
     pub(crate) struct Dependency {
         #[serde(rename = "ref")]
         pub(crate) dependency_ref: String,
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        pub(crate) depends_on: Vec<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) depends_on: Option<Vec<String>>,
         #[versioned("1.6", "1.7")]
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        pub(crate) provides: Vec<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) provides: Option<Vec<String>>,
     }
 
     impl From<Dependency> for models::dependency::Dependency {
@@ -98,7 +98,7 @@ pub(crate) mod base {
                 dependency_ref: other.dependency_ref,
                 dependencies: other.depends_on,
                 #[versioned("1.3", "1.4", "1.5")]
-                provides: Vec::new(),
+                provides: None,
                 #[versioned("1.6", "1.7")]
                 provides: other.provides,
             }
@@ -130,7 +130,7 @@ pub(crate) mod base {
                 .write(XmlEvent::start_element(DEPENDENCY_TAG).attr(REF_ATTR, &self.dependency_ref))
                 .map_err(to_xml_write_error(DEPENDENCY_TAG))?;
 
-            for dependency in &self.depends_on {
+            for dependency in self.depends_on.iter().flatten() {
                 writer
                     .write(XmlEvent::start_element(DEPENDENCY_TAG).attr(REF_ATTR, dependency))
                     .map_err(to_xml_write_error(DEPENDENCY_TAG))?;
@@ -141,7 +141,7 @@ pub(crate) mod base {
             }
 
             #[versioned("1.6", "1.7")]
-            for provided in &self.provides {
+            for provided in self.provides.iter().flatten() {
                 writer
                     .write(XmlEvent::start_element(PROVIDES_TAG).attr(REF_ATTR, provided))
                     .map_err(to_xml_write_error(PROVIDES_TAG))?;
@@ -207,11 +207,12 @@ pub(crate) mod base {
                 }
             }
 
+            // XML cannot tell an empty list from an absent one
             Ok(Self {
                 dependency_ref,
-                depends_on,
+                depends_on: (!depends_on.is_empty()).then_some(depends_on),
                 #[versioned("1.6", "1.7")]
-                provides,
+                provides: (!provides.is_empty()).then_some(provides),
             })
         }
     }
@@ -224,9 +225,9 @@ pub(crate) mod base {
         pub(crate) fn example_dependencies() -> Dependencies {
             let dependency = Dependency {
                 dependency_ref: "ref".to_string(),
-                depends_on: vec!["depends on".to_string()],
+                depends_on: Some(vec!["depends on".to_string()]),
                 #[versioned("1.6", "1.7")]
-                provides: Vec::new(),
+                provides: None,
             };
             Dependencies(vec![dependency])
         }
@@ -234,8 +235,8 @@ pub(crate) mod base {
         pub(crate) fn corresponding_dependencies() -> models::dependency::Dependencies {
             let dependency = models::dependency::Dependency {
                 dependency_ref: "ref".to_string(),
-                dependencies: vec!["depends on".to_string()],
-                provides: Vec::new(),
+                dependencies: Some(vec!["depends on".to_string()]),
+                provides: None,
             };
             models::dependency::Dependencies(vec![dependency])
         }
@@ -243,9 +244,9 @@ pub(crate) mod base {
         fn childless_dependency(dependency_ref: &str) -> Dependency {
             Dependency {
                 dependency_ref: dependency_ref.to_string(),
-                depends_on: Vec::new(),
+                depends_on: None,
                 #[versioned("1.6", "1.7")]
-                provides: Vec::new(),
+                provides: None,
             }
         }
 
@@ -254,12 +255,12 @@ pub(crate) mod base {
             let actual: Dependencies =
                 models::dependency::Dependencies(vec![models::dependency::Dependency {
                     dependency_ref: "a".to_string(),
-                    dependencies: vec!["b".to_string(), "c".to_string()],
-                    provides: Vec::new(),
+                    dependencies: Some(vec!["b".to_string(), "c".to_string()]),
+                    provides: None,
                 }])
                 .into();
             let mut dependency = childless_dependency("a");
-            dependency.depends_on = vec!["b".to_string(), "c".to_string()];
+            dependency.depends_on = Some(vec!["b".to_string(), "c".to_string()]);
             let expected = Dependencies(vec![dependency]);
             assert_eq!(actual, expected);
         }
@@ -310,8 +311,8 @@ pub(crate) mod base {
 "#;
             let expected = || {
                 let mut dependency = childless_dependency("ref");
-                dependency.depends_on = vec!["depends on".to_string()];
-                dependency.provides = vec!["provides".to_string()];
+                dependency.depends_on = Some(vec!["depends on".to_string()]);
+                dependency.provides = Some(vec!["provides".to_string()]);
                 Dependencies(vec![dependency])
             };
 

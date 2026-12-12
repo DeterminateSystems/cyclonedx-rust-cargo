@@ -434,7 +434,7 @@ impl Validate for Bom {
                     );
                 }
 
-                for sub_dependency in &dependency.dependencies {
+                for sub_dependency in dependency.dependencies.iter().flatten() {
                     if !bom_refs.contains(sub_dependency) {
                         context.add_custom(
                             "sub dependency_ref",
@@ -446,7 +446,7 @@ impl Validate for Bom {
                     }
                 }
 
-                for provided in &dependency.provides {
+                for provided in dependency.provides.iter().flatten() {
                     if !bom_refs.contains(provided) {
                         context.add_custom(
                             "provides_ref",
@@ -800,8 +800,8 @@ mod test {
             external_references: None,
             dependencies: Some(Dependencies(vec![Dependency {
                 dependency_ref: "dependency".to_string(),
-                dependencies: vec!["sub-dependency".to_string()],
-                provides: vec!["provided".to_string()],
+                dependencies: Some(vec!["sub-dependency".to_string()]),
+                provides: Some(vec!["provided".to_string()]),
             }])),
             compositions: None,
             properties: None,
@@ -948,8 +948,8 @@ mod test {
             }])),
             dependencies: Some(Dependencies(vec![Dependency {
                 dependency_ref: "dependency".to_string(),
-                dependencies: vec![],
-                provides: vec![],
+                dependencies: None,
+                provides: None,
             }])),
             compositions: Some(Compositions(vec![Composition {
                 bom_ref: Some(BomReference::new("composition-1")),
