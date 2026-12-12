@@ -579,6 +579,30 @@ fn evidence_callstack_without_frames() {
 }
 
 #[test]
+fn evidence_identity_omnibor_id_and_swhid() {
+    use cyclonedx_bom::validation::Validate;
+
+    for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+        let body = json!({
+            "components": [{
+                "type": "library",
+                "name": "library",
+                "evidence": {
+                    "identity": [
+                        { "field": "omniborId", "confidence": 0.5 },
+                        { "field": "swhid", "confidence": 0.5 }
+                    ]
+                }
+            }]
+        });
+        assert_round_trip(version, body.clone());
+
+        let bom = Bom::parse_json_value_with_version(wrap(version, body), version).unwrap();
+        assert!(bom.validate_version(version).passed());
+    }
+}
+
+#[test]
 fn service_data_flows() {
     for version in V1_5_AND_LATER {
         assert_round_trip(
