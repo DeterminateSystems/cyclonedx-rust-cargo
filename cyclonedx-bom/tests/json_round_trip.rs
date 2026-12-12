@@ -834,3 +834,15 @@ fn component_release_notes() {
         );
     }
 }
+
+#[test]
+fn service_release_notes() {
+    for version in V1_4_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "services": [{ "name": "service", "releaseNotes": example_release_notes() }]
+            }),
+        );
+    }
+}

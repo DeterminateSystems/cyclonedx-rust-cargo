@@ -28,6 +28,7 @@ use crate::validation::{Validate, ValidationContext, ValidationError, Validation
 
 use super::bom::SpecVersion;
 use super::data_governance::DataGovernance;
+use super::release_notes::ReleaseNotes;
 use super::signature::Signature;
 
 /// Represents a service as described in the [CycloneDX use cases](https://cyclonedx.org/use-cases/#service-definition)
@@ -49,6 +50,8 @@ pub struct Service {
     pub external_references: Option<ExternalReferences>,
     pub properties: Option<Properties>,
     pub services: Option<Services>,
+    /// Added in version 1.4
+    pub release_notes: Option<ReleaseNotes>,
     /// Added in version 1.4
     pub signature: Option<Signature>,
     /// Added in version 1.5
@@ -83,6 +86,7 @@ impl Service {
             external_references: None,
             properties: None,
             services: None,
+            release_notes: None,
             signature: None,
             trust_zone: None,
             patent_assertions: None,
@@ -93,6 +97,12 @@ impl Service {
 impl Validate for Service {
     fn validate_version(&self, version: SpecVersion) -> ValidationResult {
         ValidationContext::new()
+            .add_since(
+                "release_notes",
+                self.release_notes.is_some(),
+                SpecVersion::V1_4,
+                version,
+            )
             .add_since(
                 "signature",
                 self.signature.is_some(),
@@ -126,6 +136,7 @@ impl Validate for Service {
             )
             .add_struct_option("properties", self.properties.as_ref(), version)
             .add_struct_option("services", self.services.as_ref(), version)
+            .add_struct_option("release_notes", self.release_notes.as_ref(), version)
             .add_field_option(
                 "trust_zone",
                 self.trust_zone.as_ref(),
@@ -303,6 +314,7 @@ mod test {
                 value: NormalizedString::new("value"),
             }])),
             services: Some(Services(vec![])),
+            release_notes: None,
             signature: Some(Signature::single(Algorithm::HS512, "abcdefgh")),
             trust_zone: Some("Trust Zone".into()),
             patent_assertions: None,
@@ -351,6 +363,7 @@ mod test {
                 value: NormalizedString("invalid\tvalue".to_string()),
             }])),
             services: Some(Services(vec![Service::new("invalid\tname", None)])),
+            release_notes: None,
             signature: Some(Signature::single(Algorithm::HS512, "abcdefgh")),
             trust_zone: Some("Trust Zone".into()),
             patent_assertions: None,

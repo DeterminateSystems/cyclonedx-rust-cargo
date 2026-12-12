@@ -591,6 +591,7 @@ pub(crate) mod base {
                 external_references: None,
                 properties: None,
                 services: None,
+                release_notes: None,
                 signature: None,
                 trust_zone: None,
                 #[versioned("1.7")]
