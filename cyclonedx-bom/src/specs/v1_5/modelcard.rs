@@ -79,6 +79,7 @@ impl From<ModelCard> for models::modelcard::ModelCard {
 const MODEL_CARD: &str = "modelCard";
 const MODEL_PARAMETERS_TAG: &str = "modelParameters";
 const BOM_REF_ATTR: &str = "bom-ref";
+const PROPERTIES_TAG: &str = "properties";
 
 impl ToXml for ModelCard {
     fn write_xml_element<W: std::io::Write>(
@@ -128,6 +129,7 @@ impl FromXml for ModelCard {
         let mut model_parameters: Option<ModelParameters> = None;
         let mut quantitative_analysis: Option<QuantitativeAnalysis> = None;
         let mut considerations: Option<Considerations> = None;
+        let mut properties: Option<Properties> = None;
 
         let mut got_end_tag = false;
         while !got_end_tag {
@@ -166,6 +168,16 @@ impl FromXml for ModelCard {
                     )?);
                 }
 
+                reader::XmlEvent::StartElement {
+                    name, attributes, ..
+                } if name.local_name == PROPERTIES_TAG => {
+                    properties = Some(Properties::read_xml_element(
+                        event_reader,
+                        &name,
+                        &attributes,
+                    )?);
+                }
+
                 reader::XmlEvent::EndElement { name } if &name == element_name => {
                     got_end_tag = true;
                 }
@@ -179,7 +191,7 @@ impl FromXml for ModelCard {
             model_parameters,
             quantitative_analysis,
             considerations,
-            properties: None,
+            properties,
         })
     }
 }
@@ -2351,5 +2363,23 @@ pub(crate) mod test {
         let input = format!("<modelCard>{CONSIDERATIONS_XML}</modelCard>");
         let actual: ModelCard = read_element_from_string(input);
         assert_eq!(Some(example_considerations()), actual.considerations);
+    }
+    #[test]
+    fn it_should_read_xml_properties_in_model_card() {
+        let input = r#"
+<modelCard>
+  <properties>
+    <property name="modelcard:custom-property">custom-value</property>
+  </properties>
+</modelCard>
+"#;
+        let actual: ModelCard = read_element_from_string(input);
+        let expected = crate::specs::common::property::Properties(vec![
+            crate::specs::common::property::Property {
+                name: "modelcard:custom-property".to_string(),
+                value: "custom-value".to_string(),
+            },
+        ]);
+        assert_eq!(Some(expected), actual.properties);
     }
 }
