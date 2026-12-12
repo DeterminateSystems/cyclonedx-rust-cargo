@@ -279,6 +279,23 @@ fn bom_validation_visits_every_top_level_section() {
 }
 
 #[test]
+fn streebog_hashes() {
+    assert_round_trip(
+        SpecVersion::V1_7,
+        json!({
+            "components": [{
+                "type": "library",
+                "name": "library",
+                "hashes": [
+                    { "alg": "Streebog-256", "content": "3e7dea7f2384b6c5a3d0e24aaa29c05e89ddd762145030ec22c71a6db8b2c1f4" },
+                    { "alg": "Streebog-512", "content": "1b54d01a4af5b9d5cc3d86d68d285462b19abc2475222f35c085122be4ba1ffa00ad30f8767b3a82384c6574f024c311e2a481332b08ef7f41797891c1646f48" }
+                ]
+            }]
+        }),
+    );
+}
+
+#[test]
 fn multi_line_free_text_passes_validation() {
     use cyclonedx_bom::validation::Validate;
 
