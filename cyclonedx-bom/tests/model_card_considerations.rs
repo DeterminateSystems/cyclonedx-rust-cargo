@@ -123,21 +123,6 @@ fn considerations(bom: &Bom) -> &Considerations {
         .unwrap()
 }
 
-/// The crate does not model `organizationalEntity.address` (added in 1.6) yet, so it is
-/// removed from the input before comparing.
-fn remove_organization_addresses(value: &mut Value) {
-    match value {
-        Value::Object(map) => {
-            if let Some(Value::Object(organization)) = map.get_mut("organization") {
-                organization.remove("address");
-            }
-            map.values_mut().for_each(remove_organization_addresses);
-        }
-        Value::Array(items) => items.iter_mut().for_each(remove_organization_addresses),
-        _ => {}
-    }
-}
-
 const V1_5_AND_LATER: [SpecVersion; 3] = [SpecVersion::V1_5, SpecVersion::V1_6, SpecVersion::V1_7];
 const V1_6_AND_LATER: [SpecVersion; 2] = [SpecVersion::V1_6, SpecVersion::V1_7];
 
@@ -199,8 +184,7 @@ fn machine_learning_fixture_reads_the_same_from_xml_and_json() {
 #[test]
 fn environmental_considerations_fixture_round_trips_in_json() {
     for version in V1_6_AND_LATER {
-        let mut input = read_json_fixture(version, "valid-machine-learning-considerations-env");
-        remove_organization_addresses(&mut input);
+        let input = read_json_fixture(version, "valid-machine-learning-considerations-env");
         let bom = assert_json_round_trip(version, input);
         assert!(bom.validate_version(version).passed());
 

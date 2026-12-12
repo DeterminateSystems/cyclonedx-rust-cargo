@@ -1,5 +1,6 @@
 ---
 source: cyclonedx-bom/tests/specification_tests_v1_7.rs
+assertion_line: 30
 expression: bom_output
 input_file: cyclonedx-bom/tests/spec/1.7/valid-machine-learning-considerations-env-1.7.xml
 ---
@@ -28,6 +29,11 @@ input_file: cyclonedx-bom/tests/spec/1.7/valid-machine-learning-considerations-e
                   <description>Meta data-center, US-East</description>
                   <organization>
                     <name>Meta</name>
+                    <address>
+                      <country>United States</country>
+                      <region>New Jersey</region>
+                      <locality>Newark</locality>
+                    </address>
                   </organization>
                   <energySource>natural-gas</energySource>
                   <energyProvided>
