@@ -27,7 +27,7 @@ use crate::{
     errors::XmlReadError,
     models,
     specs::common::property::Properties,
-    utilities::{convert_optional, convert_vec},
+    utilities::{convert_optional, convert_optional_vec, convert_vec},
     xml::{
         optional_attribute, read_simple_tag, to_xml_read_error, to_xml_write_error,
         unexpected_element_error, write_close_tag, write_simple_tag, write_start_tag, FromXml,
@@ -991,17 +991,44 @@ impl FromXml for ConfidenceInterval {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Considerations {}
+pub(crate) struct Considerations {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) users: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) use_cases: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) technical_limitations: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) performance_tradeoffs: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) ethical_considerations: Option<Vec<Risk>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) fairness_assessments: Option<Vec<FairnessAssessment>>,
+}
 
 impl From<models::modelcard::Considerations> for Considerations {
-    fn from(_other: models::modelcard::Considerations) -> Self {
-        Self {}
+    fn from(other: models::modelcard::Considerations) -> Self {
+        Self {
+            users: other.users,
+            use_cases: other.use_cases,
+            technical_limitations: other.technical_limitations,
+            performance_tradeoffs: other.performance_tradeoffs,
+            ethical_considerations: convert_optional_vec(other.ethical_considerations),
+            fairness_assessments: convert_optional_vec(other.fairness_assessments),
+        }
     }
 }
 
 impl From<Considerations> for models::modelcard::Considerations {
-    fn from(_other: Considerations) -> Self {
-        Self {}
+    fn from(other: Considerations) -> Self {
+        Self {
+            users: other.users,
+            use_cases: other.use_cases,
+            technical_limitations: other.technical_limitations,
+            performance_tradeoffs: other.performance_tradeoffs,
+            ethical_considerations: convert_optional_vec(other.ethical_considerations),
+            fairness_assessments: convert_optional_vec(other.fairness_assessments),
+        }
     }
 }
 
@@ -1019,6 +1046,69 @@ impl ToXml for Considerations {
         write_close_tag(writer, CONSIDERATIONS_TAG)?;
 
         Ok(())
+    }
+}
+
+/// An `ethicalConsideration`, the `risk` definition in the JSON schema.
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Risk {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) mitigation_strategy: Option<String>,
+}
+
+impl From<models::modelcard::Risk> for Risk {
+    fn from(other: models::modelcard::Risk) -> Self {
+        Self {
+            name: other.name,
+            mitigation_strategy: other.mitigation_strategy,
+        }
+    }
+}
+
+impl From<Risk> for models::modelcard::Risk {
+    fn from(other: Risk) -> Self {
+        Self {
+            name: other.name,
+            mitigation_strategy: other.mitigation_strategy,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct FairnessAssessment {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) group_at_risk: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) benefits: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) harms: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) mitigation_strategy: Option<String>,
+}
+
+impl From<models::modelcard::FairnessAssessment> for FairnessAssessment {
+    fn from(other: models::modelcard::FairnessAssessment) -> Self {
+        Self {
+            group_at_risk: other.group_at_risk,
+            benefits: other.benefits,
+            harms: other.harms,
+            mitigation_strategy: other.mitigation_strategy,
+        }
+    }
+}
+
+impl From<FairnessAssessment> for models::modelcard::FairnessAssessment {
+    fn from(other: FairnessAssessment) -> Self {
+        Self {
+            group_at_risk: other.group_at_risk,
+            benefits: other.benefits,
+            harms: other.harms,
+            mitigation_strategy: other.mitigation_strategy,
+        }
     }
 }
 
@@ -1256,9 +1346,9 @@ pub(crate) mod test {
                 component_data::{ComponentData, DataContents, Graphic, GraphicsCollection},
                 data_governance::{DataGovernance, DataGovernanceResponsibleParty},
                 modelcard::{
-                    ConfidenceInterval, Dataset, Datasets, Inputs, MLParameter, ModelCard,
-                    ModelParameters, ModelParametersApproach, Outputs, PerformanceMetric,
-                    PerformanceMetrics, QuantitativeAnalysis,
+                    ConfidenceInterval, Considerations, Dataset, Datasets, FairnessAssessment,
+                    Inputs, MLParameter, ModelCard, ModelParameters, ModelParametersApproach,
+                    Outputs, PerformanceMetric, PerformanceMetrics, QuantitativeAnalysis, Risk,
                 },
             },
         },
@@ -1857,5 +1947,81 @@ pub(crate) mod test {
             properties: None,
         };
         assert_eq!(expected, actual);
+    }
+    pub(crate) fn example_considerations() -> Considerations {
+        Considerations {
+            users: Some(vec!["Data scientists".to_string()]),
+            use_cases: Some(vec!["Image generation".to_string()]),
+            technical_limitations: Some(vec!["Limited resolution".to_string()]),
+            performance_tradeoffs: Some(vec!["Speed over accuracy".to_string()]),
+            ethical_considerations: Some(vec![Risk {
+                name: Some("Bias".to_string()),
+                mitigation_strategy: Some("Balanced training data".to_string()),
+            }]),
+            fairness_assessments: Some(vec![FairnessAssessment {
+                group_at_risk: Some("Minorities".to_string()),
+                benefits: Some("Representation".to_string()),
+                harms: Some("Stereotyping".to_string()),
+                mitigation_strategy: Some("Review".to_string()),
+            }]),
+        }
+    }
+
+    pub(crate) fn corresponding_considerations() -> models::modelcard::Considerations {
+        models::modelcard::Considerations {
+            users: Some(vec!["Data scientists".to_string()]),
+            use_cases: Some(vec!["Image generation".to_string()]),
+            technical_limitations: Some(vec!["Limited resolution".to_string()]),
+            performance_tradeoffs: Some(vec!["Speed over accuracy".to_string()]),
+            ethical_considerations: Some(vec![models::modelcard::Risk {
+                name: Some("Bias".to_string()),
+                mitigation_strategy: Some("Balanced training data".to_string()),
+            }]),
+            fairness_assessments: Some(vec![models::modelcard::FairnessAssessment {
+                group_at_risk: Some("Minorities".to_string()),
+                benefits: Some("Representation".to_string()),
+                harms: Some("Stereotyping".to_string()),
+                mitigation_strategy: Some("Review".to_string()),
+            }]),
+        }
+    }
+
+    const CONSIDERATIONS_JSON: &str = r#"{
+  "users": ["Data scientists"],
+  "useCases": ["Image generation"],
+  "technicalLimitations": ["Limited resolution"],
+  "performanceTradeoffs": ["Speed over accuracy"],
+  "ethicalConsiderations": [
+    { "name": "Bias", "mitigationStrategy": "Balanced training data" }
+  ],
+  "fairnessAssessments": [
+    {
+      "groupAtRisk": "Minorities",
+      "benefits": "Representation",
+      "harms": "Stereotyping",
+      "mitigationStrategy": "Review"
+    }
+  ]
+}"#;
+
+    #[test]
+    fn it_should_read_json_considerations() {
+        let actual: Considerations =
+            serde_json::from_str(CONSIDERATIONS_JSON).expect("Failed to parse JSON");
+        assert_eq!(example_considerations(), actual);
+    }
+
+    #[test]
+    fn it_should_write_json_considerations() {
+        let actual = serde_json::to_value(example_considerations()).unwrap();
+        let expected: serde_json::Value = serde_json::from_str(CONSIDERATIONS_JSON).unwrap();
+        assert_eq!(expected, actual);
+    }
+
+    #[test]
+    fn it_should_convert_considerations_to_and_from_the_model() {
+        let model: models::modelcard::Considerations = example_considerations().into();
+        assert_eq!(corresponding_considerations(), model);
+        assert_eq!(example_considerations(), Considerations::from(model));
     }
 }

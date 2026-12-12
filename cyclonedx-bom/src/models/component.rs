@@ -1001,7 +1001,7 @@ mod test {
                         collection: None,
                     }),
                 }),
-                considerations: Some(Considerations {}),
+                considerations: Some(Considerations::default()),
                 properties: Some(Properties(vec![Property {
                     name: "property".to_string(),
                     value: NormalizedString("value".to_string()),

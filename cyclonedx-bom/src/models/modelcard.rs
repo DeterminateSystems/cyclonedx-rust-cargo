@@ -264,14 +264,60 @@ pub struct ConfidenceInterval {
     pub upper_bound: Option<String>,
 }
 
-/// TODO: implement struct
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct Considerations {}
+/// Considerations that should be taken into account regarding the model's construction,
+/// training, and application.
+///
+/// This model was added in spec version 1.5.
+///
+/// For more details see: https://cyclonedx.org/docs/1.5/json/#components_items_modelCard_considerations
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Considerations {
+    /// Who are the intended users of the model?
+    pub users: Option<Vec<String>>,
+    /// What are the intended use cases of the model?
+    pub use_cases: Option<Vec<String>>,
+    /// What are the known technical limitations of the model?
+    pub technical_limitations: Option<Vec<String>>,
+    /// What are the known tradeoffs in accuracy/performance of the model?
+    pub performance_tradeoffs: Option<Vec<String>>,
+    /// What are the ethical risks involved in the application of this model?
+    pub ethical_considerations: Option<Vec<Risk>>,
+    /// How does the model affect groups at risk of being systematically disadvantaged?
+    pub fairness_assessments: Option<Vec<FairnessAssessment>>,
+}
 
 impl Validate for Considerations {
     fn validate_version(&self, _version: SpecVersion) -> ValidationResult {
         ValidationContext::new().into()
     }
+}
+
+/// An ethical risk involved in the application of a model, and how it is addressed.
+///
+/// Written as an `ethicalConsideration`.
+///
+/// For more details see: https://cyclonedx.org/docs/1.5/json/#components_items_modelCard_considerations_ethicalConsiderations
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Risk {
+    /// The name of the risk.
+    pub name: Option<String>,
+    /// Strategy used to address this risk.
+    pub mitigation_strategy: Option<String>,
+}
+
+/// Information about the benefits and harms of the model to an identified at risk group.
+///
+/// For more details see: https://cyclonedx.org/docs/1.5/json/#components_items_modelCard_considerations_fairnessAssessments
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct FairnessAssessment {
+    /// The groups or individuals at risk of being systematically disadvantaged by the model.
+    pub group_at_risk: Option<String>,
+    /// Expected benefits to the identified groups.
+    pub benefits: Option<String>,
+    /// Expected harms to the identified groups.
+    pub harms: Option<String>,
+    /// With respect to the benefits and harms outlined, any mitigation strategy implemented.
+    pub mitigation_strategy: Option<String>,
 }
 
 #[cfg(test)]
@@ -285,9 +331,10 @@ mod test {
             },
             data_governance::{DataGovernance, DataGovernanceResponsibleParty},
             modelcard::{
-                ApproachType, ConfidenceInterval, Considerations, Dataset, Datasets, Inputs,
-                MLParameter, ModelCard, ModelParameters, ModelParametersApproach, Outputs,
-                PerformanceMetric, PerformanceMetrics, QuantitativeAnalysis,
+                ApproachType, ConfidenceInterval, Considerations, Dataset, Datasets,
+                FairnessAssessment, Inputs, MLParameter, ModelCard, ModelParameters,
+                ModelParametersApproach, Outputs, PerformanceMetric, PerformanceMetrics,
+                QuantitativeAnalysis, Risk,
             },
             organization::OrganizationalContact,
             property::{Properties, Property},
@@ -364,7 +411,18 @@ mod test {
                     collection: None,
                 }),
             }),
-            considerations: Some(Considerations {}),
+            considerations: Some(Considerations {
+                users: Some(vec!["data scientists".to_string()]),
+                ethical_considerations: Some(vec![Risk {
+                    name: Some("bias".to_string()),
+                    mitigation_strategy: Some("balanced data".to_string()),
+                }]),
+                fairness_assessments: Some(vec![FairnessAssessment {
+                    group_at_risk: Some("group".to_string()),
+                    ..Default::default()
+                }]),
+                ..Default::default()
+            }),
             properties: Some(Properties(vec![Property {
                 name: "property-a".to_string(),
                 value: NormalizedString::new("value"),
