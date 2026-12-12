@@ -1050,6 +1050,8 @@ impl From<Considerations> for models::modelcard::Considerations {
             technical_limitations: other.technical_limitations,
             performance_tradeoffs: other.performance_tradeoffs,
             ethical_considerations: convert_optional_vec(other.ethical_considerations),
+            // Added in 1.6.
+            environmental_considerations: None,
             fairness_assessments: convert_optional_vec(other.fairness_assessments),
         }
     }
@@ -2266,6 +2268,7 @@ pub(crate) mod test {
                 name: Some("Bias".to_string()),
                 mitigation_strategy: Some("Balanced training data".to_string()),
             }]),
+            environmental_considerations: None,
             fairness_assessments: Some(vec![models::modelcard::FairnessAssessment {
                 group_at_risk: Some("Minorities".to_string()),
                 benefits: Some("Representation".to_string()),
