@@ -633,6 +633,58 @@ fn empty_depends_on_and_provides_are_kept() {
 }
 
 #[test]
+fn json_schema_keyword_is_kept() {
+    for version in [
+        SpecVersion::V1_4,
+        SpecVersion::V1_5,
+        SpecVersion::V1_6,
+        SpecVersion::V1_7,
+    ] {
+        let url = format!(
+            "http://cyclonedx.org/schema/bom-{}.schema.json",
+            spec_version_string(version)
+        );
+        assert_round_trip(version, json!({ "$schema": url }));
+    }
+    for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+        assert_round_trip(
+            version,
+            json!({ "$schema": "https://example.com/custom.json" }),
+        );
+    }
+}
+
+#[test]
+fn json_schema_keyword_follows_the_written_version() {
+    let input = wrap(
+        SpecVersion::V1_7,
+        json!({ "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json" }),
+    );
+    let bom = Bom::parse_json_value_with_version(input, SpecVersion::V1_7).unwrap();
+    for (version, expected) in [
+        (SpecVersion::V1_3, None),
+        (
+            SpecVersion::V1_5,
+            Some("http://cyclonedx.org/schema/bom-1.5.schema.json"),
+        ),
+        (
+            SpecVersion::V1_6,
+            Some("http://cyclonedx.org/schema/bom-1.6.schema.json"),
+        ),
+    ] {
+        let mut out = Vec::new();
+        bom.clone().output_as_json(&mut out, version).unwrap();
+        let out: Value = serde_json::from_slice(&out).unwrap();
+        assert_eq!(
+            out.get("$schema").and_then(Value::as_str),
+            expected,
+            "{version}"
+        );
+        validate_json_with_schema(&out, version).unwrap();
+    }
+}
+
+#[test]
 fn deprecated_single_identity_object_is_written_as_a_list() {
     let identity = json!({ "field": "purl", "confidence": 1.0 });
     for version in [SpecVersion::V1_6, SpecVersion::V1_7] {

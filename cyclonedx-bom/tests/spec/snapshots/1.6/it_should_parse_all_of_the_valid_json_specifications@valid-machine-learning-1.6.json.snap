@@ -1,9 +1,11 @@
 ---
 source: cyclonedx-bom/tests/specification_tests_v1_6.rs
+assertion_line: 60
 expression: bom_output
 input_file: cyclonedx-bom/tests/spec/1.6/valid-machine-learning-1.6.json
 ---
 {
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
   "version": 1,
