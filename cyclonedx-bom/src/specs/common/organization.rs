@@ -31,6 +31,7 @@ use serde::{Deserialize, Serialize};
 use xml::{reader, writer::XmlEvent};
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OrganizationalContact {
     #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -157,6 +158,7 @@ impl FromXml for OrganizationalContact {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OrganizationalEntity {
     #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]

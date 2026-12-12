@@ -28,6 +28,7 @@ use crate::{
 /// A JSF signer, see the `signer` definition in `jsf-0.82.schema.json`
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub struct Signer {
     /// Signature algorithm.
     pub algorithm: Algorithm,

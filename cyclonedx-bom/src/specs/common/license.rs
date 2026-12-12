@@ -552,6 +552,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Expression {
         #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -807,6 +808,7 @@ pub(crate) mod base {
 
     #[versioned("1.7")]
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct ExpressionDetail {
         license_identifier: String,

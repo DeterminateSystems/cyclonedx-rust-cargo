@@ -13,6 +13,7 @@ use crate::{
 };
 
 #[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct Step {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) commands: Option<Vec<Command>>,
@@ -130,6 +131,7 @@ impl FromXml for Step {
 }
 
 #[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct Command {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) executed: Option<String>,

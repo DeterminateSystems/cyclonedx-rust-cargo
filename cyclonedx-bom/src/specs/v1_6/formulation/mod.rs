@@ -22,6 +22,7 @@ use super::{component::Components, service::Services};
 
 // #definitions/formula
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub struct Formula {
     #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]

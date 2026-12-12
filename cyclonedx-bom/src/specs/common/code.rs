@@ -83,6 +83,7 @@ impl FromXml for Commits {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Commit {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -232,6 +233,7 @@ impl FromXml for Commit {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 struct IdentifiableAction {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -395,6 +397,7 @@ impl FromXml for Patches {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Patch {
     #[serde(rename = "type")]
@@ -511,6 +514,7 @@ impl FromXml for Patch {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 struct Diff {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -613,6 +617,7 @@ impl FromXml for Diff {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Issue {
     #[serde(rename = "type")]
@@ -777,6 +782,7 @@ impl FromXml for Issue {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Source {
     #[serde(skip_serializing_if = "Option::is_none")]

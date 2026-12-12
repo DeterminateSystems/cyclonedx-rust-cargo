@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use xml::writer::{EventWriter, XmlEvent};
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct AttachedText {
     #[serde(skip_serializing_if = "Option::is_none")]

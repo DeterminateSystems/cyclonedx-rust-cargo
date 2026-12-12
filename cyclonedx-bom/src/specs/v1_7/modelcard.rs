@@ -43,6 +43,7 @@ use super::{
 };
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ModelCard {
     #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -202,6 +203,7 @@ impl FromXml for ModelCard {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ModelParameters {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -392,6 +394,7 @@ impl FromXml for ModelParameters {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ModelParametersApproach {
     #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
@@ -614,6 +617,7 @@ impl FromXml for Dataset {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct QuantitativeAnalysis {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -794,6 +798,7 @@ impl FromXml for PerformanceMetrics {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct PerformanceMetric {
     #[serde(skip_serializing_if = "Option::is_none", rename = "type")]
     pub(crate) metric_type: Option<String>,
@@ -921,6 +926,7 @@ impl FromXml for PerformanceMetric {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ConfidenceInterval {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1018,6 +1024,7 @@ impl FromXml for ConfidenceInterval {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Considerations {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1572,6 +1579,7 @@ impl FromXml for Outputs {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct MLParameter {
     #[serde(skip_serializing_if = "Option::is_none")]
     format: Option<String>,

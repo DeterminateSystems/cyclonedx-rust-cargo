@@ -91,6 +91,7 @@ impl From<models::component::Occurrences> for Occurrences {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Occurrence {
     #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -182,6 +183,7 @@ impl FromXml for Occurrence {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Callstack {
     /// Optional in the schema, a missing list reads as empty
@@ -298,6 +300,7 @@ impl From<models::component::Frames> for Frames {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Frame {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -481,6 +484,7 @@ impl FromXml for Frame {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Identity {
     pub(crate) field: String,
@@ -701,6 +705,7 @@ impl FromXml for Methods {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Method {
     pub(crate) technique: String,

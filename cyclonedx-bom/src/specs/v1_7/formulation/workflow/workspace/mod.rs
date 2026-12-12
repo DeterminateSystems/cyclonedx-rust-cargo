@@ -19,6 +19,7 @@ use super::resource_reference::ResourceReferences;
 use volume::Volume;
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Workspace {
     #[serde(rename = "bom-ref")]

@@ -32,7 +32,18 @@ xml-rs = "0.8.16"
 cyclonedx-bom-macros = { version = "0.1.0", path = "../cyclonedx-bom-macros" }
 strum = { version = "0.28.0", features = ["derive"] }
 
+[features]
+# Test-only: reject unknown JSON fields instead of silently dropping them, so
+# tests catch schema fields the crate does not model. Enabled for this crate's
+# tests through a dev-dependency on itself (see below). Do not enable in production.
+# Production parsing stays lenient so documents from newer tools still load.
+strict-deserialization = []
+
 [dev-dependencies]
 insta = { version = "1.33.0", features = ["glob", "json"] }
 pretty_assertions = "1.4.0"
 test-utils = {path = "test-utils"}
+# Turns on strict deserialization for this crate's own tests only: dev-dependencies
+# are not part of normal builds (resolver 2), and path-only dev-dependencies are
+# dropped when publishing.
+cyclonedx-bom = { path = ".", features = ["strict-deserialization"] }

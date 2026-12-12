@@ -32,6 +32,7 @@ use crate::{
 
 /// bom-1.5.schema.json #definitions/dataGovernance
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub struct DataGovernance {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) custodians: Option<Vec<DataGovernanceResponsibleParty>>,

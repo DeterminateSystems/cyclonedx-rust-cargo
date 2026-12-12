@@ -44,6 +44,7 @@ pub(crate) mod base {
 
     /// bom-1.6.schema.json #definitions/cryptoProperties
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct CryptoProperties {
         asset_type: String,
@@ -174,6 +175,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct AlgorithmProperties {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -421,6 +423,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct CertificateProperties {
         #[versioned("1.7")]
@@ -1092,6 +1095,7 @@ pub(crate) mod base {
 
     #[versioned("1.7")]
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     pub(crate) struct RelatedCryptographicAsset {
         #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
         asset_type: Option<String>,
@@ -1163,6 +1167,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct RelatedCryptoMaterialProperties {
         #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
@@ -1380,6 +1385,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct SecuredBy {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -1446,6 +1452,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct ProtocolProperties {
         #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
@@ -1587,6 +1594,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct CipherSuite {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -1735,6 +1743,7 @@ pub(crate) mod base {
     type Ikev2Entries<T> = Option<Vec<Ikev2Transform<T>>>;
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     pub(crate) struct Ikev2TransformTypes {
         #[serde(skip_serializing_if = "Option::is_none")]
         encr: Ikev2Entries<Ikev2Encryption>,
@@ -2027,6 +2036,7 @@ pub(crate) mod base {
 
     #[versioned("1.7")]
     #[derive(Debug, Default, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Ikev2Encryption {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -2089,6 +2099,7 @@ pub(crate) mod base {
 
     #[versioned("1.7")]
     #[derive(Debug, Default, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     pub(crate) struct Ikev2NamedTransform {
         #[serde(skip_serializing_if = "Option::is_none")]
         name: Option<String>,
@@ -2144,6 +2155,7 @@ pub(crate) mod base {
 
     #[versioned("1.7")]
     #[derive(Debug, Default, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     pub(crate) struct Ikev2KeyExchange {
         #[serde(skip_serializing_if = "Option::is_none")]
         group: Option<i64>,

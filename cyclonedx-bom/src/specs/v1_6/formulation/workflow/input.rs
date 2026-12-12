@@ -272,6 +272,7 @@ impl TryFrom<RequiredInputFieldJson> for RequiredInputField {
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Parameter {
     #[serde(skip_serializing_if = "Option::is_none")]
