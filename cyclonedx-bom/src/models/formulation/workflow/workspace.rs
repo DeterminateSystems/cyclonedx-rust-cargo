@@ -76,7 +76,8 @@ pub fn validate_access_mode(access_mode: &AccessMode) -> Result<(), ValidationEr
 pub struct Volume {
     pub uid: Option<String>,
     pub name: Option<String>,
-    pub mode: Mode,
+    /// The schema default is `filesystem` when this is `None`
+    pub mode: Option<Mode>,
     pub path: Option<String>,
     pub size_allocated: Option<String>,
     pub persistent: Option<bool>,
@@ -87,7 +88,7 @@ pub struct Volume {
 impl Validate for Volume {
     fn validate_version(&self, _version: SpecVersion) -> ValidationResult {
         ValidationContext::new()
-            .add_field("mode", &self.mode, validate_mode)
+            .add_field_option("mode", self.mode.as_ref(), validate_mode)
             .into()
     }
 }

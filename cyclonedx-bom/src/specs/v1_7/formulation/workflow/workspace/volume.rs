@@ -34,7 +34,7 @@ impl From<models::formulation::workflow::workspace::Volume> for Volume {
         Self {
             uid: volume.uid,
             name: volume.name,
-            mode: Some(volume.mode.to_string()),
+            mode: volume.mode.map(|mode| mode.to_string()),
             path: volume.path,
             size_allocated: volume.size_allocated,
             persistent: volume.persistent,
@@ -51,8 +51,7 @@ impl From<Volume> for models::formulation::workflow::workspace::Volume {
             name: volume.name,
             mode: volume
                 .mode
-                .map(models::formulation::workflow::workspace::Mode::new_unchecked)
-                .unwrap_or_default(),
+                .map(models::formulation::workflow::workspace::Mode::new_unchecked),
             path: volume.path,
             size_allocated: volume.size_allocated,
             persistent: volume.persistent,

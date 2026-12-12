@@ -685,6 +685,29 @@ fn json_schema_keyword_follows_the_written_version() {
 }
 
 #[test]
+fn volume_without_mode_is_written_without_mode() {
+    for version in V1_5_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "formulation": [{
+                    "bom-ref": "formula",
+                    "workflows": [{
+                        "bom-ref": "workflow",
+                        "uid": "workflow",
+                        "taskTypes": ["build"],
+                        "workspaces": [
+                            { "bom-ref": "ws-1", "uid": "ws-1", "volume": { "name": "no-mode" } },
+                            { "bom-ref": "ws-2", "uid": "ws-2", "volume": { "name": "block", "mode": "block" } }
+                        ]
+                    }]
+                }]
+            }),
+        );
+    }
+}
+
+#[test]
 fn deprecated_single_identity_object_is_written_as_a_list() {
     let identity = json!({ "field": "purl", "confidence": 1.0 });
     for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
