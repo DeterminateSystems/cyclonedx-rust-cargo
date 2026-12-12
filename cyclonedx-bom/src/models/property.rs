@@ -47,7 +47,8 @@ impl Validate for Properties {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Property {
     pub name: String,
-    pub value: NormalizedString,
+    /// Optional in JSON; an XML property always has a (possibly empty) value
+    pub value: Option<NormalizedString>,
 }
 
 impl Property {
@@ -60,7 +61,7 @@ impl Property {
     pub fn new(name: impl ToString, value: &str) -> Self {
         Self {
             name: name.to_string(),
-            value: NormalizedString::new(value),
+            value: Some(NormalizedString::new(value)),
         }
     }
 }
@@ -68,7 +69,7 @@ impl Property {
 impl Validate for Property {
     fn validate_version(&self, _version: SpecVersion) -> ValidationResult {
         ValidationContext::new()
-            .add_field("value", &self.value, validate_normalized_string)
+            .add_field_option("value", self.value.as_ref(), validate_normalized_string)
             .into()
     }
 }
@@ -87,7 +88,7 @@ mod test {
     fn it_should_pass_validation() {
         let validation_result = Properties(vec![Property {
             name: "property name".to_string(),
-            value: NormalizedString("property value".to_string()),
+            value: Some(NormalizedString("property value".to_string())),
         }])
         .validate();
 
@@ -98,7 +99,7 @@ mod test {
     fn it_should_fail_validation() {
         let validation_result = Properties(vec![Property {
             name: "property name".to_string(),
-            value: NormalizedString("spaces and \ttabs".to_string()),
+            value: Some(NormalizedString("spaces and \ttabs".to_string())),
         }])
         .validate();
 

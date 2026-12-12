@@ -712,7 +712,7 @@ mod test {
                     }),
                     properties: Some(Properties(vec![Property {
                         name: "Foo".into(),
-                        value: "Bar".into(),
+                        value: Some("Bar".into()),
                     }])),
                 }),
                 conditions: Some(vec![Condition {
@@ -720,7 +720,7 @@ mod test {
                     expression: Some("1 == 1".into()),
                     properties: Some(Properties(vec![Property {
                         name: "Foo".into(),
-                        value: "Bar".into(),
+                        value: Some("Bar".into()),
                     }])),
                 }]),
                 time_activated: Some("2023-01-01T00:00:00+00:00".into()),
@@ -755,7 +755,7 @@ mod test {
                 }]),
                 properties: Some(Properties(vec![Property {
                     name: "Foo".into(),
-                    value: "Bar".into(),
+                    value: Some("Bar".into()),
                 }])),
             }),
             steps: Some(vec![Step {
@@ -763,14 +763,14 @@ mod test {
                     executed: Some("ls -las".into()),
                     properties: Some(Properties(vec![Property {
                         name: "Foo".into(),
-                        value: "Bar".into(),
+                        value: Some("Bar".into()),
                     }])),
                 }]),
                 description: Some("Description here".into()),
                 name: Some("My step".into()),
                 properties: Some(Properties(vec![Property {
                     name: "Foo".into(),
-                    value: "Bar".into(),
+                    value: Some("Bar".into()),
                 }])),
             }]),
             inputs: Some(vec![
@@ -883,7 +883,7 @@ mod test {
             }]),
             properties: Some(Properties(vec![Property {
                 name: "Foo".into(),
-                value: "Bar".into(),
+                value: Some("Bar".into()),
             }])),
         }
     }

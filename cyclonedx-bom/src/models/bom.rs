@@ -989,7 +989,7 @@ mod test {
             }])),
             properties: Some(Properties(vec![Property {
                 name: "name".to_string(),
-                value: NormalizedString("invalid\tvalue".to_string()),
+                value: Some(NormalizedString("invalid\tvalue".to_string())),
             }])),
             vulnerabilities: Some(Vulnerabilities(vec![Vulnerability {
                 bom_ref: None,

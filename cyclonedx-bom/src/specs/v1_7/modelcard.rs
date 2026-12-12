@@ -2992,7 +2992,7 @@ pub(crate) mod test {
         let expected = crate::specs::common::property::Properties(vec![
             crate::specs::common::property::Property {
                 name: "modelcard:custom-property".to_string(),
-                value: "custom-value".to_string(),
+                value: Some("custom-value".to_string()),
             },
         ]);
         assert_eq!(Some(expected), actual.properties);
@@ -3027,7 +3027,7 @@ pub(crate) mod test {
                 properties: Some(crate::specs::common::property::Properties(vec![
                     crate::specs::common::property::Property {
                         name: "region".to_string(),
-                        value: "us-east".to_string(),
+                        value: Some("us-east".to_string()),
                     },
                 ])),
             }]),
@@ -3056,7 +3056,7 @@ pub(crate) mod test {
                 properties: Some(models::property::Properties(vec![
                     models::property::Property {
                         name: "region".to_string(),
-                        value: NormalizedString::new("us-east"),
+                        value: Some(NormalizedString::new("us-east")),
                     },
                 ])),
             }]),

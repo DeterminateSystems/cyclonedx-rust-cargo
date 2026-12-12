@@ -274,7 +274,7 @@ mod test {
             )])),
             properties: Some(Properties(vec![Property {
                 name: "name".to_string(),
-                value: NormalizedString::new("value"),
+                value: Some(NormalizedString::new("value")),
             }])),
             lifecycles: Some(Lifecycles(vec![Lifecycle::Phase(Phase::Build)])),
             manufacturer: None,
@@ -359,7 +359,7 @@ mod test {
             )])),
             properties: Some(Properties(vec![Property {
                 name: "name".to_string(),
-                value: NormalizedString("invalid\tvalue".to_string()),
+                value: Some(NormalizedString("invalid\tvalue".to_string())),
             }])),
             lifecycles: Some(Lifecycles(vec![Lifecycle::Description(Description {
                 name: "lifecycle".into(),

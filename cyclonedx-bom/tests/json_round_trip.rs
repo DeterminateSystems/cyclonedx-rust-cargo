@@ -1064,3 +1064,19 @@ fn organizational_entity_address() {
         );
     }
 }
+
+#[test]
+fn property_without_value_is_written_without_value() {
+    for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+        assert_round_trip(
+            version,
+            json!({
+                "properties": [
+                    { "name": "flag" },
+                    { "name": "empty", "value": "" },
+                    { "name": "set", "value": "x" }
+                ]
+            }),
+        );
+    }
+}

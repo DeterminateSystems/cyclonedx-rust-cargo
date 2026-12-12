@@ -537,7 +537,7 @@ mod tests {
                 }),
                 properties: Some(Properties(vec![Property {
                     name: "Foo".into(),
-                    value: "Bar".into(),
+                    value: Some("Bar".into()),
                 }])),
             }),
             conditions: Some(vec![Condition {
@@ -545,7 +545,7 @@ mod tests {
                 expression: Some("1 == 1".into()),
                 properties: Some(Properties(vec![Property {
                     name: "Foo".into(),
-                    value: "Bar".into(),
+                    value: Some("Bar".into()),
                 }])),
             }]),
             time_activated: Some("2023-01-01T00:00:00+00:00".into()),
@@ -580,7 +580,7 @@ mod tests {
             }]),
             properties: Some(Properties(vec![Property {
                 name: "Foo".into(),
-                value: "Bar".into(),
+                value: Some("Bar".into()),
             }])),
         }
     }

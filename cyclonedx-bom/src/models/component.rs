@@ -914,7 +914,7 @@ mod test {
             }])),
             properties: Some(Properties(vec![Property {
                 name: "name".to_string(),
-                value: NormalizedString::new("value"),
+                value: Some(NormalizedString::new("value")),
             }])),
             components: Some(Components(vec![])),
             evidence: Some(ComponentEvidence {
@@ -1016,7 +1016,7 @@ mod test {
                 considerations: Some(Considerations::default()),
                 properties: Some(Properties(vec![Property {
                     name: "property".to_string(),
-                    value: NormalizedString("value".to_string()),
+                    value: Some(NormalizedString("value".to_string())),
                 }])),
             }),
             data: Some(vec![ComponentData {
@@ -1129,7 +1129,7 @@ mod test {
             }])),
             properties: Some(Properties(vec![Property {
                 name: "name".to_string(),
-                value: NormalizedString("invalid\tvalue".to_string()),
+                value: Some(NormalizedString("invalid\tvalue".to_string())),
             }])),
             components: Some(Components(vec![invalid_component()])),
             evidence: Some(ComponentEvidence {
