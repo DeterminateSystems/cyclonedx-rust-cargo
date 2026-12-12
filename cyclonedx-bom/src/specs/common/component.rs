@@ -49,6 +49,8 @@ pub(crate) mod base {
         modelcard::ModelCard,
         patent::PatentAssertions,
     };
+    #[versioned("1.5", "1.6", "1.7")]
+    use crate::utilities::convert_optional_vec;
     #[versioned("1.3")]
     use crate::{
         models::bom::SpecVersion,
@@ -71,10 +73,7 @@ pub(crate) mod base {
             organization::OrganizationalEntity,
             property::Properties,
         },
-        utilities::{
-            convert_optional, convert_optional_vec, convert_vec, try_convert_optional,
-            try_convert_vec,
-        },
+        utilities::{convert_optional, convert_vec, try_convert_optional, try_convert_vec},
         xml::{
             attribute_or_error, optional_attribute, read_boolean_tag, read_lax_validation_list_tag,
             read_lax_validation_tag, read_list_tag, read_simple_tag, to_xml_read_error,
