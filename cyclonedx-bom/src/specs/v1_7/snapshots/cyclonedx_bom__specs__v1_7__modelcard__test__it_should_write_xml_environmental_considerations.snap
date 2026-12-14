@@ -1,0 +1,38 @@
+---
+source: cyclonedx-bom/src/specs/v1_7/modelcard.rs
+expression: xml_output
+---
+<?xml version="1.0" encoding="utf-8"?>
+<environmentalConsiderations>
+  <energyConsumptions>
+    <energyConsumption>
+      <activity>training</activity>
+      <energyProviders bom-ref="provider-1">
+        <description>Data center, US-East</description>
+        <organization>
+          <name>Energy Inc</name>
+        </organization>
+        <energySource>natural-gas</energySource>
+        <energyProvided>
+          <value>0.4</value>
+          <unit>kWh</unit>
+        </energyProvided>
+      </energyProviders>
+      <activityEnergyCost>
+        <value>100</value>
+        <unit>kWh</unit>
+      </activityEnergyCost>
+      <co2CostEquivalent>
+        <value>31.22</value>
+        <unit>tCO2eq</unit>
+      </co2CostEquivalent>
+      <co2CostOffset>
+        <value>3</value>
+        <unit>tCO2eq</unit>
+      </co2CostOffset>
+      <properties>
+        <property name="region">us-east</property>
+      </properties>
+    </energyConsumption>
+  </energyConsumptions>
+</environmentalConsiderations>

@@ -251,6 +251,7 @@ impl Validate for Component {
         ctx.add_struct_option("components", self.components.as_ref(), version);
         ctx.add_struct_option("evidence", self.evidence.as_ref(), version);
         ctx.add_struct_option("release_notes", self.release_notes.as_ref(), version);
+        ctx.add_struct_option("model_card", self.model_card.as_ref(), version);
         ctx.add_struct_option(
             "patent_assertions",
             self.patent_assertions.as_ref(),
@@ -1001,7 +1002,7 @@ mod test {
                         collection: None,
                     }),
                 }),
-                considerations: Some(Considerations {}),
+                considerations: Some(Considerations::default()),
                 properties: Some(Properties(vec![Property {
                     name: "property".to_string(),
                     value: NormalizedString("value".to_string()),
@@ -1035,6 +1036,7 @@ mod test {
             version_range: None,
             patent_assertions: None,
         }];
+        // The model card and the bom-refs in it need spec version 1.5.
         let validation_result = Components(vec).validate_version(SpecVersion::V1_5);
 
         assert!(validation_result.passed());

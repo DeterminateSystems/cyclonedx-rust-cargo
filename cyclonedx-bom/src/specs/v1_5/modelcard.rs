@@ -27,11 +27,11 @@ use crate::{
     errors::XmlReadError,
     models,
     specs::common::property::Properties,
-    utilities::{convert_optional, convert_vec},
+    utilities::{convert_optional, convert_optional_vec, convert_vec},
     xml::{
-        optional_attribute, read_simple_tag, to_xml_read_error, to_xml_write_error,
-        unexpected_element_error, write_close_tag, write_simple_tag, write_start_tag, FromXml,
-        ToInnerXml, ToXml,
+        optional_attribute, read_list_tag, read_simple_tag, to_xml_read_error, to_xml_write_error,
+        unexpected_element_error, write_close_tag, write_list_string_tag, write_list_tag,
+        write_simple_option_tag, write_simple_tag, write_start_tag, FromXml, ToInnerXml, ToXml,
     },
 };
 
@@ -79,6 +79,7 @@ impl From<ModelCard> for models::modelcard::ModelCard {
 const MODEL_CARD: &str = "modelCard";
 const MODEL_PARAMETERS_TAG: &str = "modelParameters";
 const BOM_REF_ATTR: &str = "bom-ref";
+const PROPERTIES_TAG: &str = "properties";
 
 impl ToXml for ModelCard {
     fn write_xml_element<W: std::io::Write>(
@@ -127,6 +128,8 @@ impl FromXml for ModelCard {
         let bom_ref = optional_attribute(attributes, BOM_REF_ATTR);
         let mut model_parameters: Option<ModelParameters> = None;
         let mut quantitative_analysis: Option<QuantitativeAnalysis> = None;
+        let mut considerations: Option<Considerations> = None;
+        let mut properties: Option<Properties> = None;
 
         let mut got_end_tag = false;
         while !got_end_tag {
@@ -155,6 +158,26 @@ impl FromXml for ModelCard {
                     )?);
                 }
 
+                reader::XmlEvent::StartElement {
+                    name, attributes, ..
+                } if name.local_name == CONSIDERATIONS_TAG => {
+                    considerations = Some(Considerations::read_xml_element(
+                        event_reader,
+                        &name,
+                        &attributes,
+                    )?);
+                }
+
+                reader::XmlEvent::StartElement {
+                    name, attributes, ..
+                } if name.local_name == PROPERTIES_TAG => {
+                    properties = Some(Properties::read_xml_element(
+                        event_reader,
+                        &name,
+                        &attributes,
+                    )?);
+                }
+
                 reader::XmlEvent::EndElement { name } if &name == element_name => {
                     got_end_tag = true;
                 }
@@ -167,8 +190,8 @@ impl FromXml for ModelCard {
             bom_ref,
             model_parameters,
             quantitative_analysis,
-            considerations: None,
-            properties: None,
+            considerations,
+            properties,
         })
     }
 }
@@ -991,21 +1014,62 @@ impl FromXml for ConfidenceInterval {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Considerations {}
+pub(crate) struct Considerations {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) users: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) use_cases: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) technical_limitations: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) performance_tradeoffs: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) ethical_considerations: Option<Vec<Risk>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) fairness_assessments: Option<Vec<FairnessAssessment>>,
+}
 
 impl From<models::modelcard::Considerations> for Considerations {
-    fn from(_other: models::modelcard::Considerations) -> Self {
-        Self {}
+    fn from(other: models::modelcard::Considerations) -> Self {
+        Self {
+            users: other.users,
+            use_cases: other.use_cases,
+            technical_limitations: other.technical_limitations,
+            performance_tradeoffs: other.performance_tradeoffs,
+            ethical_considerations: convert_optional_vec(other.ethical_considerations),
+            fairness_assessments: convert_optional_vec(other.fairness_assessments),
+        }
     }
 }
 
 impl From<Considerations> for models::modelcard::Considerations {
-    fn from(_other: Considerations) -> Self {
-        Self {}
+    fn from(other: Considerations) -> Self {
+        Self {
+            users: other.users,
+            use_cases: other.use_cases,
+            technical_limitations: other.technical_limitations,
+            performance_tradeoffs: other.performance_tradeoffs,
+            ethical_considerations: convert_optional_vec(other.ethical_considerations),
+            // Added in 1.6.
+            environmental_considerations: None,
+            fairness_assessments: convert_optional_vec(other.fairness_assessments),
+        }
     }
 }
 
 const CONSIDERATIONS_TAG: &str = "considerations";
+const USERS_TAG: &str = "users";
+const USER_TAG: &str = "user";
+const USE_CASES_TAG: &str = "useCases";
+const USE_CASE_TAG: &str = "useCase";
+const TECHNICAL_LIMITATIONS_TAG: &str = "technicalLimitations";
+const TECHNICAL_LIMITATION_TAG: &str = "technicalLimitation";
+const PERFORMANCE_TRADEOFFS_TAG: &str = "performanceTradeoffs";
+const PERFORMANCE_TRADEOFF_TAG: &str = "performanceTradeoff";
+const ETHICAL_CONSIDERATIONS_TAG: &str = "ethicalConsiderations";
+const ETHICAL_CONSIDERATION_TAG: &str = "ethicalConsideration";
+const FAIRNESS_ASSESSMENTS_TAG: &str = "fairnessAssessments";
+const FAIRNESS_ASSESSMENT_TAG: &str = "fairnessAssessment";
 
 impl ToXml for Considerations {
     fn write_xml_element<W: std::io::Write>(
@@ -1014,11 +1078,328 @@ impl ToXml for Considerations {
     ) -> Result<(), crate::errors::XmlWriteError> {
         write_start_tag(writer, CONSIDERATIONS_TAG)?;
 
-        // TODO: implement
+        if let Some(users) = &self.users {
+            write_list_string_tag(writer, USERS_TAG, USER_TAG, users)?;
+        }
+
+        if let Some(use_cases) = &self.use_cases {
+            write_list_string_tag(writer, USE_CASES_TAG, USE_CASE_TAG, use_cases)?;
+        }
+
+        if let Some(technical_limitations) = &self.technical_limitations {
+            write_list_string_tag(
+                writer,
+                TECHNICAL_LIMITATIONS_TAG,
+                TECHNICAL_LIMITATION_TAG,
+                technical_limitations,
+            )?;
+        }
+
+        if let Some(performance_tradeoffs) = &self.performance_tradeoffs {
+            write_list_string_tag(
+                writer,
+                PERFORMANCE_TRADEOFFS_TAG,
+                PERFORMANCE_TRADEOFF_TAG,
+                performance_tradeoffs,
+            )?;
+        }
+
+        if let Some(ethical_considerations) = &self.ethical_considerations {
+            write_list_tag(writer, ETHICAL_CONSIDERATIONS_TAG, ethical_considerations)?;
+        }
+
+        if let Some(fairness_assessments) = &self.fairness_assessments {
+            write_list_tag(writer, FAIRNESS_ASSESSMENTS_TAG, fairness_assessments)?;
+        }
 
         write_close_tag(writer, CONSIDERATIONS_TAG)?;
 
         Ok(())
+    }
+}
+
+impl FromXml for Considerations {
+    fn read_xml_element<R: std::io::Read>(
+        event_reader: &mut xml::EventReader<R>,
+        element_name: &OwnedName,
+        _attributes: &[xml::attribute::OwnedAttribute],
+    ) -> Result<Self, XmlReadError>
+    where
+        Self: Sized,
+    {
+        let mut users: Option<Vec<String>> = None;
+        let mut use_cases: Option<Vec<String>> = None;
+        let mut technical_limitations: Option<Vec<String>> = None;
+        let mut performance_tradeoffs: Option<Vec<String>> = None;
+        let mut ethical_considerations: Option<Vec<Risk>> = None;
+        let mut fairness_assessments: Option<Vec<FairnessAssessment>> = None;
+
+        let mut got_end_tag = false;
+        while !got_end_tag {
+            let next_element = event_reader
+                .next()
+                .map_err(to_xml_read_error(&element_name.local_name))?;
+
+            match next_element {
+                reader::XmlEvent::StartElement { name, .. } if name.local_name == USERS_TAG => {
+                    users = Some(read_list_tag(event_reader, &name, USER_TAG)?);
+                }
+
+                reader::XmlEvent::StartElement { name, .. } if name.local_name == USE_CASES_TAG => {
+                    use_cases = Some(read_list_tag(event_reader, &name, USE_CASE_TAG)?);
+                }
+
+                reader::XmlEvent::StartElement { name, .. }
+                    if name.local_name == TECHNICAL_LIMITATIONS_TAG =>
+                {
+                    technical_limitations = Some(read_list_tag(
+                        event_reader,
+                        &name,
+                        TECHNICAL_LIMITATION_TAG,
+                    )?);
+                }
+
+                reader::XmlEvent::StartElement { name, .. }
+                    if name.local_name == PERFORMANCE_TRADEOFFS_TAG =>
+                {
+                    performance_tradeoffs = Some(read_list_tag(
+                        event_reader,
+                        &name,
+                        PERFORMANCE_TRADEOFF_TAG,
+                    )?);
+                }
+
+                reader::XmlEvent::StartElement { name, .. }
+                    if name.local_name == ETHICAL_CONSIDERATIONS_TAG =>
+                {
+                    ethical_considerations = Some(read_list_tag(
+                        event_reader,
+                        &name,
+                        ETHICAL_CONSIDERATION_TAG,
+                    )?);
+                }
+
+                reader::XmlEvent::StartElement { name, .. }
+                    if name.local_name == FAIRNESS_ASSESSMENTS_TAG =>
+                {
+                    fairness_assessments =
+                        Some(read_list_tag(event_reader, &name, FAIRNESS_ASSESSMENT_TAG)?);
+                }
+
+                reader::XmlEvent::EndElement { name } if &name == element_name => {
+                    got_end_tag = true;
+                }
+
+                unexpected => return Err(unexpected_element_error(element_name, unexpected)),
+            }
+        }
+
+        Ok(Self {
+            users,
+            use_cases,
+            technical_limitations,
+            performance_tradeoffs,
+            ethical_considerations,
+            fairness_assessments,
+        })
+    }
+}
+
+/// An `ethicalConsideration`, the `risk` definition in the JSON schema.
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Risk {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) mitigation_strategy: Option<String>,
+}
+
+impl From<models::modelcard::Risk> for Risk {
+    fn from(other: models::modelcard::Risk) -> Self {
+        Self {
+            name: other.name,
+            mitigation_strategy: other.mitigation_strategy,
+        }
+    }
+}
+
+impl From<Risk> for models::modelcard::Risk {
+    fn from(other: Risk) -> Self {
+        Self {
+            name: other.name,
+            mitigation_strategy: other.mitigation_strategy,
+        }
+    }
+}
+
+const NAME_TAG: &str = "name";
+const MITIGATION_STRATEGY_TAG: &str = "mitigationStrategy";
+
+impl ToXml for Risk {
+    fn write_xml_element<W: std::io::Write>(
+        &self,
+        writer: &mut xml::EventWriter<W>,
+    ) -> Result<(), crate::errors::XmlWriteError> {
+        write_start_tag(writer, ETHICAL_CONSIDERATION_TAG)?;
+        write_simple_option_tag(writer, NAME_TAG, &self.name)?;
+        write_simple_option_tag(writer, MITIGATION_STRATEGY_TAG, &self.mitigation_strategy)?;
+        write_close_tag(writer, ETHICAL_CONSIDERATION_TAG)
+    }
+}
+
+impl FromXml for Risk {
+    fn read_xml_element<R: std::io::Read>(
+        event_reader: &mut xml::EventReader<R>,
+        element_name: &OwnedName,
+        _attributes: &[xml::attribute::OwnedAttribute],
+    ) -> Result<Self, XmlReadError>
+    where
+        Self: Sized,
+    {
+        let mut risk_name: Option<String> = None;
+        let mut mitigation_strategy: Option<String> = None;
+
+        let mut got_end_tag = false;
+        while !got_end_tag {
+            let next_element = event_reader
+                .next()
+                .map_err(to_xml_read_error(&element_name.local_name))?;
+
+            match next_element {
+                reader::XmlEvent::StartElement { name, .. } if name.local_name == NAME_TAG => {
+                    risk_name = Some(read_simple_tag(event_reader, &name)?);
+                }
+
+                reader::XmlEvent::StartElement { name, .. }
+                    if name.local_name == MITIGATION_STRATEGY_TAG =>
+                {
+                    mitigation_strategy = Some(read_simple_tag(event_reader, &name)?);
+                }
+
+                reader::XmlEvent::EndElement { name } if &name == element_name => {
+                    got_end_tag = true;
+                }
+
+                unexpected => return Err(unexpected_element_error(element_name, unexpected)),
+            }
+        }
+
+        Ok(Self {
+            name: risk_name,
+            mitigation_strategy,
+        })
+    }
+}
+
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct FairnessAssessment {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) group_at_risk: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) benefits: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) harms: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) mitigation_strategy: Option<String>,
+}
+
+impl From<models::modelcard::FairnessAssessment> for FairnessAssessment {
+    fn from(other: models::modelcard::FairnessAssessment) -> Self {
+        Self {
+            group_at_risk: other.group_at_risk,
+            benefits: other.benefits,
+            harms: other.harms,
+            mitigation_strategy: other.mitigation_strategy,
+        }
+    }
+}
+
+impl From<FairnessAssessment> for models::modelcard::FairnessAssessment {
+    fn from(other: FairnessAssessment) -> Self {
+        Self {
+            group_at_risk: other.group_at_risk,
+            benefits: other.benefits,
+            harms: other.harms,
+            mitigation_strategy: other.mitigation_strategy,
+        }
+    }
+}
+
+const GROUP_AT_RISK_TAG: &str = "groupAtRisk";
+const BENEFITS_TAG: &str = "benefits";
+const HARMS_TAG: &str = "harms";
+
+impl ToXml for FairnessAssessment {
+    fn write_xml_element<W: std::io::Write>(
+        &self,
+        writer: &mut xml::EventWriter<W>,
+    ) -> Result<(), crate::errors::XmlWriteError> {
+        write_start_tag(writer, FAIRNESS_ASSESSMENT_TAG)?;
+        write_simple_option_tag(writer, GROUP_AT_RISK_TAG, &self.group_at_risk)?;
+        write_simple_option_tag(writer, BENEFITS_TAG, &self.benefits)?;
+        write_simple_option_tag(writer, HARMS_TAG, &self.harms)?;
+        write_simple_option_tag(writer, MITIGATION_STRATEGY_TAG, &self.mitigation_strategy)?;
+        write_close_tag(writer, FAIRNESS_ASSESSMENT_TAG)
+    }
+}
+
+impl FromXml for FairnessAssessment {
+    fn read_xml_element<R: std::io::Read>(
+        event_reader: &mut xml::EventReader<R>,
+        element_name: &OwnedName,
+        _attributes: &[xml::attribute::OwnedAttribute],
+    ) -> Result<Self, XmlReadError>
+    where
+        Self: Sized,
+    {
+        let mut group_at_risk: Option<String> = None;
+        let mut benefits: Option<String> = None;
+        let mut harms: Option<String> = None;
+        let mut mitigation_strategy: Option<String> = None;
+
+        let mut got_end_tag = false;
+        while !got_end_tag {
+            let next_element = event_reader
+                .next()
+                .map_err(to_xml_read_error(&element_name.local_name))?;
+
+            match next_element {
+                reader::XmlEvent::StartElement { name, .. }
+                    if name.local_name == GROUP_AT_RISK_TAG =>
+                {
+                    group_at_risk = Some(read_simple_tag(event_reader, &name)?);
+                }
+
+                reader::XmlEvent::StartElement { name, .. } if name.local_name == BENEFITS_TAG => {
+                    benefits = Some(read_simple_tag(event_reader, &name)?);
+                }
+
+                reader::XmlEvent::StartElement { name, .. } if name.local_name == HARMS_TAG => {
+                    harms = Some(read_simple_tag(event_reader, &name)?);
+                }
+
+                reader::XmlEvent::StartElement { name, .. }
+                    if name.local_name == MITIGATION_STRATEGY_TAG =>
+                {
+                    mitigation_strategy = Some(read_simple_tag(event_reader, &name)?);
+                }
+
+                reader::XmlEvent::EndElement { name } if &name == element_name => {
+                    got_end_tag = true;
+                }
+
+                unexpected => return Err(unexpected_element_error(element_name, unexpected)),
+            }
+        }
+
+        Ok(Self {
+            group_at_risk,
+            benefits,
+            harms,
+            mitigation_strategy,
+        })
     }
 }
 
@@ -1256,9 +1637,9 @@ pub(crate) mod test {
                 component_data::{ComponentData, DataContents, Graphic, GraphicsCollection},
                 data_governance::{DataGovernance, DataGovernanceResponsibleParty},
                 modelcard::{
-                    ConfidenceInterval, Dataset, Datasets, Inputs, MLParameter, ModelCard,
-                    ModelParameters, ModelParametersApproach, Outputs, PerformanceMetric,
-                    PerformanceMetrics, QuantitativeAnalysis,
+                    ConfidenceInterval, Considerations, Dataset, Datasets, FairnessAssessment,
+                    Inputs, MLParameter, ModelCard, ModelParameters, ModelParametersApproach,
+                    Outputs, PerformanceMetric, PerformanceMetrics, QuantitativeAnalysis, Risk,
                 },
             },
         },
@@ -1857,5 +2238,151 @@ pub(crate) mod test {
             properties: None,
         };
         assert_eq!(expected, actual);
+    }
+    pub(crate) fn example_considerations() -> Considerations {
+        Considerations {
+            users: Some(vec!["Data scientists".to_string()]),
+            use_cases: Some(vec!["Image generation".to_string()]),
+            technical_limitations: Some(vec!["Limited resolution".to_string()]),
+            performance_tradeoffs: Some(vec!["Speed over accuracy".to_string()]),
+            ethical_considerations: Some(vec![Risk {
+                name: Some("Bias".to_string()),
+                mitigation_strategy: Some("Balanced training data".to_string()),
+            }]),
+            fairness_assessments: Some(vec![FairnessAssessment {
+                group_at_risk: Some("Minorities".to_string()),
+                benefits: Some("Representation".to_string()),
+                harms: Some("Stereotyping".to_string()),
+                mitigation_strategy: Some("Review".to_string()),
+            }]),
+        }
+    }
+
+    pub(crate) fn corresponding_considerations() -> models::modelcard::Considerations {
+        models::modelcard::Considerations {
+            users: Some(vec!["Data scientists".to_string()]),
+            use_cases: Some(vec!["Image generation".to_string()]),
+            technical_limitations: Some(vec!["Limited resolution".to_string()]),
+            performance_tradeoffs: Some(vec!["Speed over accuracy".to_string()]),
+            ethical_considerations: Some(vec![models::modelcard::Risk {
+                name: Some("Bias".to_string()),
+                mitigation_strategy: Some("Balanced training data".to_string()),
+            }]),
+            environmental_considerations: None,
+            fairness_assessments: Some(vec![models::modelcard::FairnessAssessment {
+                group_at_risk: Some("Minorities".to_string()),
+                benefits: Some("Representation".to_string()),
+                harms: Some("Stereotyping".to_string()),
+                mitigation_strategy: Some("Review".to_string()),
+            }]),
+        }
+    }
+
+    const CONSIDERATIONS_JSON: &str = r#"{
+  "users": ["Data scientists"],
+  "useCases": ["Image generation"],
+  "technicalLimitations": ["Limited resolution"],
+  "performanceTradeoffs": ["Speed over accuracy"],
+  "ethicalConsiderations": [
+    { "name": "Bias", "mitigationStrategy": "Balanced training data" }
+  ],
+  "fairnessAssessments": [
+    {
+      "groupAtRisk": "Minorities",
+      "benefits": "Representation",
+      "harms": "Stereotyping",
+      "mitigationStrategy": "Review"
+    }
+  ]
+}"#;
+
+    #[test]
+    fn it_should_read_json_considerations() {
+        let actual: Considerations =
+            serde_json::from_str(CONSIDERATIONS_JSON).expect("Failed to parse JSON");
+        assert_eq!(example_considerations(), actual);
+    }
+
+    #[test]
+    fn it_should_write_json_considerations() {
+        let actual = serde_json::to_value(example_considerations()).unwrap();
+        let expected: serde_json::Value = serde_json::from_str(CONSIDERATIONS_JSON).unwrap();
+        assert_eq!(expected, actual);
+    }
+
+    #[test]
+    fn it_should_convert_considerations_to_and_from_the_model() {
+        let model: models::modelcard::Considerations = example_considerations().into();
+        assert_eq!(corresponding_considerations(), model);
+        assert_eq!(example_considerations(), Considerations::from(model));
+    }
+    const CONSIDERATIONS_XML: &str = r#"
+<considerations>
+  <users>
+    <user>Data scientists</user>
+  </users>
+  <useCases>
+    <useCase>Image generation</useCase>
+  </useCases>
+  <technicalLimitations>
+    <technicalLimitation>Limited resolution</technicalLimitation>
+  </technicalLimitations>
+  <performanceTradeoffs>
+    <performanceTradeoff>Speed over accuracy</performanceTradeoff>
+  </performanceTradeoffs>
+  <ethicalConsiderations>
+    <ethicalConsideration>
+      <name>Bias</name>
+      <mitigationStrategy>Balanced training data</mitigationStrategy>
+    </ethicalConsideration>
+  </ethicalConsiderations>
+  <fairnessAssessments>
+    <fairnessAssessment>
+      <groupAtRisk>Minorities</groupAtRisk>
+      <benefits>Representation</benefits>
+      <harms>Stereotyping</harms>
+      <mitigationStrategy>Review</mitigationStrategy>
+    </fairnessAssessment>
+  </fairnessAssessments>
+</considerations>
+"#;
+
+    #[test]
+    fn it_should_read_xml_considerations() {
+        let actual: Considerations = read_element_from_string(CONSIDERATIONS_XML);
+        assert_eq!(example_considerations(), actual);
+    }
+
+    #[test]
+    fn it_should_write_xml_considerations() {
+        let xml_output = write_element_to_string(example_considerations());
+        insta::assert_snapshot!(xml_output);
+        let actual: Considerations = read_element_from_string(xml_output);
+        assert_eq!(example_considerations(), actual);
+    }
+
+    #[test]
+    fn it_should_read_xml_considerations_in_model_card() {
+        let input = format!("<modelCard>{CONSIDERATIONS_XML}</modelCard>");
+        let actual: ModelCard = read_element_from_string(input);
+        assert_eq!(Some(example_considerations()), actual.considerations);
+    }
+    #[test]
+    fn it_should_read_xml_properties_in_model_card() {
+        let input = r#"
+<modelCard>
+  <properties>
+    <property name="modelcard:custom-property">custom-value</property>
+  </properties>
+</modelCard>
+"#;
+        let actual: ModelCard = read_element_from_string(input);
+        let expected = crate::specs::common::property::Properties(vec![
+            crate::specs::common::property::Property {
+                name: "modelcard:custom-property".to_string(),
+                value: "custom-value".to_string(),
+            },
+        ]);
+        assert_eq!(Some(expected), actual.properties);
     }
 }
