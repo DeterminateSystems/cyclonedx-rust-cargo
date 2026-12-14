@@ -93,15 +93,29 @@ impl Service {
 impl Validate for Service {
     fn validate_version(&self, version: SpecVersion) -> ValidationResult {
         ValidationContext::new()
+            .add_since(
+                "signature",
+                self.signature.is_some(),
+                SpecVersion::V1_4,
+                version,
+            )
+            .add_since(
+                "trust_zone",
+                self.trust_zone.is_some(),
+                SpecVersion::V1_5,
+                version,
+            )
+            .add_since("tags", self.tags.is_some(), SpecVersion::V1_6, version)
+            .add_since(
+                "patent_assertions",
+                self.patent_assertions.is_some(),
+                SpecVersion::V1_7,
+                version,
+            )
             .add_struct_option("provider", self.provider.as_ref(), version)
             .add_field_option("group", self.group.as_ref(), validate_normalized_string)
             .add_field("name", &self.name, validate_normalized_string)
             .add_field_option("version", self.version.as_ref(), validate_normalized_string)
-            .add_field_option(
-                "description",
-                self.description.as_ref(),
-                validate_normalized_string,
-            )
             .add_list_option("endpoints", self.endpoints.as_ref(), validate_url)
             .add_struct_option("data", self.data.as_ref(), version)
             .add_struct_option("licenses", self.licenses.as_ref(), version)
@@ -293,7 +307,7 @@ mod test {
             trust_zone: Some("Trust Zone".into()),
             patent_assertions: None,
         }])
-        .validate();
+        .validate_version(SpecVersion::V1_7);
 
         assert!(validation_result.passed());
     }
@@ -351,6 +365,13 @@ mod test {
                     [(
                         0,
                         vec![
+                            validation::custom(
+                                "spec_version",
+                                [
+                                    "'signature' requires spec version 1.4 or later",
+                                    "'trust_zone' requires spec version 1.5 or later",
+                                ]
+                            ),
                             validation::r#struct(
                                 "provider",
                                 validation::field(
@@ -368,10 +389,6 @@ mod test {
                             ),
                             validation::field(
                                 "version",
-                                "NormalizedString contains invalid characters \\r \\n \\t or \\r\\n"
-                            ),
-                            validation::field(
-                                "description",
                                 "NormalizedString contains invalid characters \\r \\n \\t or \\r\\n"
                             ),
                             validation::list(

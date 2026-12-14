@@ -132,6 +132,24 @@ impl Metadata {
 impl Validate for Metadata {
     fn validate_version(&self, version: SpecVersion) -> ValidationResult {
         ValidationContext::new()
+            .add_since(
+                "lifecycles",
+                self.lifecycles.is_some(),
+                SpecVersion::V1_5,
+                version,
+            )
+            .add_since(
+                "manufacturer",
+                self.manufacturer.is_some(),
+                SpecVersion::V1_6,
+                version,
+            )
+            .add_since(
+                "distribution_constraints",
+                self.distribution_constraints.is_some(),
+                SpecVersion::V1_7,
+                version,
+            )
             .add_field_option("timestamp", self.timestamp.as_ref(), validate_date_time)
             .add_list("tools", self.tools.as_ref(), |tools| {
                 tools.validate_version(version)
@@ -142,6 +160,8 @@ impl Validate for Metadata {
             .add_struct_option("component", self.component.as_ref(), version)
             .add_struct_option("manufacture", self.manufacture.as_ref(), version)
             .add_struct_option("supplier", self.supplier.as_ref(), version)
+            .add_struct_option("manufacturer", self.manufacturer.as_ref(), version)
+            .add_struct_option("lifecycles", self.lifecycles.as_ref(), version)
             .add_list("licenses", self.licenses.as_ref(), |license| {
                 license.validate_version(version)
             })
@@ -168,7 +188,6 @@ mod test {
     use crate::{
         external_models::{normalized_string::NormalizedString, spdx::SpdxExpression},
         models::{
-            bom::BomReference,
             component::Classification,
             license::LicenseChoice,
             lifecycle::{Description, Lifecycle, Phase},
@@ -236,13 +255,13 @@ mod test {
                 patent_assertions: None,
             }),
             manufacture: Some(OrganizationalEntity {
-                bom_ref: Some(BomReference::new("Manufacturer")),
+                bom_ref: None,
                 name: Some(NormalizedString::new("name")),
                 url: None,
                 contact: None,
             }),
             supplier: Some(OrganizationalEntity {
-                bom_ref: Some(BomReference::new("Supplier")),
+                bom_ref: None,
                 name: Some(NormalizedString::new("name")),
                 url: None,
                 contact: None,
@@ -258,7 +277,7 @@ mod test {
             manufacturer: None,
             distribution_constraints: None,
         }
-        .validate();
+        .validate_version(SpecVersion::V1_7);
 
         assert!(validation_result.passed());
     }
@@ -318,13 +337,13 @@ mod test {
                 patent_assertions: None,
             }),
             manufacture: Some(OrganizationalEntity {
-                bom_ref: Some(BomReference::new("Manufacturer")),
+                bom_ref: None,
                 name: Some(NormalizedString("invalid\tname".to_string())),
                 url: None,
                 contact: None,
             }),
             supplier: Some(OrganizationalEntity {
-                bom_ref: Some(BomReference::new("Supplier")),
+                bom_ref: None,
                 name: Some(NormalizedString("invalid\tname".to_string())),
                 url: None,
                 contact: None,
@@ -350,6 +369,13 @@ mod test {
         assert_eq!(
             validation_result,
             vec![
+                validation::custom(
+                    "spec_version",
+                    [
+                        "'lifecycles' requires spec version 1.5 or later",
+                        "'distribution_constraints' requires spec version 1.7 or later",
+                    ]
+                ),
                 validation::field("timestamp", "DateTime does not conform to ISO 8601"),
                 validation::list(
                     "tools",

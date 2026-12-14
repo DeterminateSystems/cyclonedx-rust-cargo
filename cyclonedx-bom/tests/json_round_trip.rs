@@ -238,6 +238,75 @@ fn licensing_with_only_some_fields() {
     }
 }
 
+#[test]
+fn bom_validation_visits_every_top_level_section() {
+    use cyclonedx_bom::validation::Validate;
+
+    let invalid = [
+        (
+            "metadata lifecycles",
+            json!({ "metadata": { "lifecycles": [{ "phase": "bogus" }] } }),
+        ),
+        (
+            "metadata manufacturer",
+            json!({ "metadata": { "manufacturer": { "url": ["not a url"] } } }),
+        ),
+        (
+            "formulation",
+            json!({ "formulation": [{ "components": [{ "type": "library", "name": "x", "purl": "not a purl" }] }] }),
+        ),
+        (
+            "annotations",
+            json!({ "annotations": [{
+                "subjects": [], "annotator": { "organization": { "name": "Acme" } },
+                "timestamp": "yesterday", "text": "note"
+            }] }),
+        ),
+        (
+            "signature",
+            json!({ "signature": { "algorithm": "bogus", "value": "abc" } }),
+        ),
+    ];
+    for (section, body) in invalid {
+        let version = SpecVersion::V1_6;
+        let bom = Bom::parse_json_value_with_version(wrap(version, body), version)
+            .unwrap_or_else(|e| panic!("{section} should parse: {e:?}"));
+        assert!(
+            !bom.validate_version(version).passed(),
+            "{section} should be validated"
+        );
+    }
+}
+
+#[test]
+fn multi_line_free_text_passes_validation() {
+    use cyclonedx_bom::validation::Validate;
+
+    let text = "First line\nSecond line\twith a tab";
+    for version in V1_4_AND_LATER {
+        let input = wrap(
+            version,
+            json!({
+                "components": [{
+                    "type": "library",
+                    "name": "library",
+                    "description": text,
+                    "copyright": text,
+                    "pedigree": {
+                        "commits": [{ "message": text }],
+                        "patches": [{ "type": "backport", "resolves": [{ "type": "defect", "description": text }] }]
+                    }
+                }],
+                "services": [{ "name": "service", "description": text }]
+            }),
+        );
+        validate_json_with_schema(&input, version).expect("input should be schema-valid");
+        let bom = Bom::parse_json_value_with_version(input, version).unwrap();
+        let result = bom.validate_version(version);
+        assert!(result.passed(), "{version}: {result:?}");
+    }
+}
+
 const V1_4_AND_LATER: [SpecVersion; 4] = [
     SpecVersion::V1_4,
     SpecVersion::V1_5,
@@ -291,6 +360,56 @@ fn bom_without_a_version_is_rejected_before_1_5() {
 }
 
 #[test]
+fn bom_version_zero_is_invalid_from_1_5() {
+    use cyclonedx_bom::validation::Validate;
+
+    for version in [
+        SpecVersion::V1_3,
+        SpecVersion::V1_4,
+        SpecVersion::V1_5,
+        SpecVersion::V1_6,
+        SpecVersion::V1_7,
+    ] {
+        let mut input = wrap(version, json!({}));
+        input["version"] = json!(0);
+        let schema_valid = validate_json_with_schema(&input, version).is_ok();
+        let bom = Bom::parse_json_value_with_version(input, version).unwrap();
+        assert_eq!(
+            bom.validate_version(version).passed(),
+            schema_valid,
+            "{version}"
+        );
+        assert_eq!(schema_valid, version < SpecVersion::V1_5, "{version}");
+    }
+}
+
+#[test]
+fn component_authors_are_written_as_author_before_1_6() {
+    use cyclonedx_bom::validation::Validate;
+
+    let input = wrap(
+        SpecVersion::V1_6,
+        json!({
+            "components": [{
+                "type": "library",
+                "name": "library",
+                "version": "1.0.0",
+                "authors": [{ "name": "Alice" }, { "name": "Bob", "email": "bob@example.com" }]
+            }]
+        }),
+    );
+    let bom = Bom::parse_json_value_with_version(input, SpecVersion::V1_6).unwrap();
+    for version in [SpecVersion::V1_3, SpecVersion::V1_4, SpecVersion::V1_5] {
+        assert!(bom.clone().validate_version(version).passed(), "{version}");
+        let mut out = Vec::new();
+        bom.clone().output_as_json(&mut out, version).unwrap();
+        let out: Value = serde_json::from_slice(&out).unwrap();
+        validate_json_with_schema(&out, version).unwrap();
+        assert!(out["components"][0]["author"].is_string(), "{version}");
+    }
+}
+
+#[test]
 fn environment_variable_property_without_a_value() {
     let formulation = |value: Option<&str>| {
         let mut property = json!({ "name": "ONLY_NAME" });
@@ -310,6 +429,132 @@ fn environment_variable_property_without_a_value() {
     };
     for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
         assert_rewrite(version, formulation(None), formulation(Some("")));
+    }
+}
+
+fn workflow_with(inputs: Value, outputs: Value) -> Value {
+    json!({
+        "formulation": [{
+            "workflows": [{
+                "bom-ref": "workflow-1",
+                "uid": "workflow-1",
+                "taskTypes": ["build"],
+                "inputs": inputs,
+                "outputs": outputs
+            }]
+        }]
+    })
+}
+
+#[test]
+fn formulation_inputs_and_outputs() {
+    for version in V1_5_AND_LATER {
+        assert_round_trip(
+            version,
+            workflow_with(
+                json!([{ "resource": { "ref": "component-1" } }, { "parameters": [{ "name": "level" }] }]),
+                json!([{ "data": { "content": "done" } }]),
+            ),
+        );
+    }
+}
+
+#[test]
+fn formulation_input_or_output_with_several_one_of_arms_is_rejected() {
+    let resource = json!({ "ref": "component-1" });
+    let data = json!({ "content": "done" });
+    for version in V1_5_AND_LATER {
+        for (inputs, outputs) in [
+            (
+                json!([{ "resource": resource, "data": data }]),
+                json!([{ "data": data }]),
+            ),
+            (
+                json!([{ "data": data }]),
+                json!([{ "resource": resource, "data": data }]),
+            ),
+            (
+                json!([{ "properties": [{ "name": "only" }] }]),
+                json!([{ "data": data }]),
+            ),
+        ] {
+            let input = wrap(version, workflow_with(inputs, outputs));
+            assert!(
+                validate_json_with_schema(&input, version).is_err(),
+                "the schema should reject this for {version}"
+            );
+            assert!(
+                Bom::parse_json_value_with_version(input, version).is_err(),
+                "an arm would be silently dropped for {version}"
+            );
+        }
+    }
+}
+
+fn certificate_with(properties: Value) -> Value {
+    json!({
+        "components": [{
+            "type": "cryptographic-asset",
+            "name": "certificate",
+            "cryptoProperties": { "assetType": "certificate", "certificateProperties": properties }
+        }]
+    })
+}
+
+#[test]
+fn certificate_states_and_extensions() {
+    assert_round_trip(
+        SpecVersion::V1_7,
+        certificate_with(json!({
+            "certificateState": [{ "state": "active" }, { "name": "parked", "description": "kept aside" }],
+            "certificateExtensions": [
+                { "commonExtensionName": "keyUsage", "commonExtensionValue": "digitalSignature" },
+                { "customExtensionName": "1.2.3.4", "customExtensionValue": "x" }
+            ]
+        })),
+    );
+}
+
+#[test]
+fn certificate_state_or_extension_mixing_one_of_arms_is_rejected() {
+    for properties in [
+        json!({ "certificateState": [{ "state": "active", "name": "parked" }] }),
+        json!({ "certificateExtensions": [{
+            "commonExtensionName": "keyUsage",
+            "commonExtensionValue": "digitalSignature",
+            "customExtensionName": "1.2.3.4"
+        }] }),
+    ] {
+        let input = wrap(SpecVersion::V1_7, certificate_with(properties.clone()));
+        assert!(
+            validate_json_with_schema(&input, SpecVersion::V1_7).is_err(),
+            "the schema should reject {properties}"
+        );
+        assert!(
+            Bom::parse_json_value_with_version(input, SpecVersion::V1_7).is_err(),
+            "{properties} should be rejected"
+        );
+    }
+}
+
+#[test]
+fn deprecated_single_identity_object_is_written_as_a_list() {
+    let identity = json!({ "field": "purl", "confidence": 1.0 });
+    for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+        let component = |identity: Value| {
+            json!({
+                "components": [{
+                    "type": "library",
+                    "name": "library",
+                    "evidence": { "identity": identity }
+                }]
+            })
+        };
+        assert_rewrite(
+            version,
+            component(identity.clone()),
+            component(json!([identity.clone()])),
+        );
     }
 }
 
@@ -353,5 +598,140 @@ fn service_data_flows() {
                 }]
             }),
         );
+    }
+}
+
+#[test]
+fn license_choice_with_both_license_and_expression_is_rejected() {
+    for version in [
+        SpecVersion::V1_3,
+        SpecVersion::V1_4,
+        SpecVersion::V1_5,
+        SpecVersion::V1_6,
+        SpecVersion::V1_7,
+    ] {
+        let input = wrap(
+            version,
+            json!({
+                "components": [{
+                    "type": "library",
+                    "name": "library",
+                    "licenses": [{ "license": { "id": "MIT" }, "expression": "Apache-2.0" }]
+                }]
+            }),
+        );
+        assert!(
+            validate_json_with_schema(&input, version).is_err(),
+            "the schema should reject this for {version}"
+        );
+        assert!(
+            Bom::parse_json_value_with_version(input, version).is_err(),
+            "the license would be silently dropped for {version}"
+        );
+    }
+}
+
+fn vulnerability_affecting(versions: Value) -> Value {
+    json!({
+        "vulnerabilities": [{
+            "id": "CVE-2021-44228",
+            "affects": [{ "ref": "component-1", "versions": versions }]
+        }]
+    })
+}
+
+#[test]
+fn affected_versions_and_ranges() {
+    for version in V1_4_AND_LATER {
+        assert_round_trip(
+            version,
+            vulnerability_affecting(json!([
+                { "version": "2.14.1", "status": "affected" },
+                { "range": "vers:maven/>=2.0.0|<2.15.0", "status": "unaffected" }
+            ])),
+        );
+    }
+}
+
+#[test]
+fn affected_version_with_both_or_neither_version_and_range_is_rejected() {
+    for version in V1_4_AND_LATER {
+        for entry in [
+            json!({ "version": "2.14.1", "range": "vers:maven/<2.15.0" }),
+            json!({ "status": "affected" }),
+        ] {
+            let input = wrap(version, vulnerability_affecting(json!([entry])));
+            assert!(
+                validate_json_with_schema(&input, version).is_err(),
+                "the schema should reject {entry} for {version}"
+            );
+            assert!(
+                Bom::parse_json_value_with_version(input, version).is_err(),
+                "{entry} should be rejected for {version}"
+            );
+        }
+    }
+}
+
+#[test]
+fn rating_score_keeps_full_precision() {
+    for version in V1_4_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "vulnerabilities": [{
+                    "id": "CVE-2021-44228",
+                    "ratings": [{ "score": 8.123456789, "method": "other" }, { "score": 9.8 }]
+                }]
+            }),
+        );
+    }
+}
+
+#[test]
+fn tools_object_is_written_as_a_legacy_list_before_1_5() {
+    let input = wrap(
+        SpecVersion::V1_5,
+        json!({
+            "metadata": {
+                "tools": {
+                    "components": [{
+                        "type": "application",
+                        "name": "cargo-cyclonedx",
+                        "version": "0.5.0",
+                        "supplier": { "name": "CycloneDX" },
+                        "hashes": [{ "alg": "SHA-256", "content": "08f9a6b5c2a1e5e4c3d2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0" }],
+                        "externalReferences": [{ "type": "website", "url": "https://cyclonedx.org" }]
+                    }],
+                    "services": [{ "name": "sbom-service", "version": "1", "provider": { "name": "Acme" } }]
+                }
+            }
+        }),
+    );
+    let bom = Bom::parse_json_value_with_version(input, SpecVersion::V1_5).unwrap();
+
+    for version in [SpecVersion::V1_3, SpecVersion::V1_4] {
+        let mut output = Vec::new();
+        bom.clone().output_as_json(&mut output, version).unwrap();
+        let output: Value = serde_json::from_slice(&output).unwrap();
+
+        let mut tool = json!({
+            "vendor": "CycloneDX",
+            "name": "cargo-cyclonedx",
+            "version": "0.5.0",
+            "hashes": [{ "alg": "SHA-256", "content": "08f9a6b5c2a1e5e4c3d2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0" }]
+        });
+        let service_tool = json!({ "vendor": "Acme", "name": "sbom-service", "version": "1" });
+        if version == SpecVersion::V1_4 {
+            tool["externalReferences"] =
+                json!([{ "type": "website", "url": "https://cyclonedx.org" }]);
+        }
+        pretty_assertions::assert_eq!(
+            output["metadata"]["tools"],
+            json!([tool, service_tool]),
+            "{version}"
+        );
+        validate_json_with_schema(&output, version)
+            .unwrap_or_else(|e| panic!("output is not schema-valid for {version}: {e:?}"));
     }
 }

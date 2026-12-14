@@ -218,8 +218,38 @@ impl Validate for AlgorithmProperties {
                 self.nist_quantum_security_level,
                 validate_nist_quantum_security_level,
             )
+            .add_field_option(
+                "algorithm_family",
+                self.algorithm_family.as_ref(),
+                validate_algorithm_family,
+            )
+            .add_field_option(
+                "elliptic_curve",
+                self.elliptic_curve.as_ref(),
+                validate_elliptic_curve,
+            )
             .into()
     }
+}
+
+fn validate_algorithm_family(family: &String) -> Result<(), ValidationError> {
+    if !super::cryptography_defs::is_algorithm_family(family) {
+        return Err(format!(
+            "Algorithm family '{family}' is not in the CycloneDX cryptography registry"
+        )
+        .into());
+    }
+    Ok(())
+}
+
+fn validate_elliptic_curve(curve: &String) -> Result<(), ValidationError> {
+    if !super::cryptography_defs::is_elliptic_curve(curve) {
+        return Err(format!(
+            "Elliptic curve '{curve}' is not in the CycloneDX cryptography registry"
+        )
+        .into());
+    }
+    Ok(())
 }
 
 fn validate_nist_quantum_security_level(level: u32) -> Result<(), ValidationError> {
@@ -715,8 +745,26 @@ impl Validate for Ikev2TransformTypes {
             .add_list_option("auth", self.auth.as_ref(), |t: &Ikev2Transform<_>| {
                 t.validate_for(version)
             })
+            .add_field_option("encr", self.encr.as_ref(), validate_ikev2_not_mixed)
+            .add_field_option("prf", self.prf.as_ref(), validate_ikev2_not_mixed)
+            .add_field_option("integ", self.integ.as_ref(), validate_ikev2_not_mixed)
+            .add_field_option("ke", self.ke.as_ref(), validate_ikev2_not_mixed)
+            .add_field_option("auth", self.auth.as_ref(), validate_ikev2_not_mixed)
             .into()
     }
+}
+
+/// The schema's `anyOf` is either an array of transforms or an array of references, not a mix
+#[allow(clippy::ptr_arg)] // the signature `add_field_option` expects
+fn validate_ikev2_not_mixed<T>(entries: &Vec<Ikev2Transform<T>>) -> Result<(), ValidationError> {
+    let references = entries
+        .iter()
+        .filter(|entry| matches!(entry, Ikev2Transform::Reference(_)))
+        .count();
+    if references != 0 && references != entries.len() {
+        return Err("IKEv2 transforms cannot mix references and structured transforms".into());
+    }
+    Ok(())
 }
 
 /// An IKEv2 transform entry.
@@ -790,6 +838,30 @@ mod test {
         assert_eq!(
             CryptoPrimitive::new_unchecked("bogus"),
             CryptoPrimitive::UnknownCryptoPrimitive("bogus".to_string())
+        );
+    }
+
+    #[test]
+    fn it_should_reject_ikev2_transform_lists_mixing_references_and_transforms() {
+        let named = || Ikev2NamedTransform {
+            name: Some("HMAC_SHA2_256_128".to_string()),
+            algorithm: None,
+        };
+        let transforms = |auth: Vec<Ikev2Transform<Ikev2NamedTransform>>| Ikev2TransformTypes {
+            auth: Some(auth),
+            ..Default::default()
+        };
+        let reference = || Ikev2Transform::Reference(BomReference::new("crypto/auth"));
+        assert!(transforms(vec![reference(), reference()])
+            .validate_version(SpecVersion::V1_7)
+            .passed());
+        assert!(transforms(vec![Ikev2Transform::Transform(named())])
+            .validate_version(SpecVersion::V1_7)
+            .passed());
+        assert!(
+            !transforms(vec![reference(), Ikev2Transform::Transform(named())])
+                .validate_version(SpecVersion::V1_7)
+                .passed()
         );
     }
 
@@ -877,5 +949,23 @@ mod test {
         };
         assert!(!algorithm.has_error("primitive"));
         assert!(!result.has_error("protocol_properties"));
+    }
+
+    #[test]
+    fn it_should_check_algorithm_family_and_curve_against_the_registry() {
+        let properties = |family: &str, curve: &str| AlgorithmProperties {
+            algorithm_family: Some(family.to_string()),
+            elliptic_curve: Some(curve.to_string()),
+            ..Default::default()
+        };
+        assert!(properties("ECDSA", "secg/secp256r1")
+            .validate_version(SpecVersion::V1_7)
+            .passed());
+        assert!(!properties("bogus", "secg/secp256r1")
+            .validate_version(SpecVersion::V1_7)
+            .passed());
+        assert!(!properties("ECDSA", "bogus")
+            .validate_version(SpecVersion::V1_7)
+            .passed());
     }
 }
