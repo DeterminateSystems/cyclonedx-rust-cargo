@@ -157,13 +157,13 @@ pub enum Signature {
     Chain(Vec<Signer>),
     /// A single signature, written as the signer object itself
     #[serde(untagged)]
-    Single(Signer),
+    Single(Box<Signer>),
 }
 
 impl Signature {
     /// Creates a single [`Signature::Single`].
     pub fn single(algorithm: &str, value: &str) -> Self {
-        Self::Single(Signer::new(algorithm, value))
+        Self::Single(Box::new(Signer::new(algorithm, value)))
     }
 
     /// Creates a [`Signature::Chain`].
@@ -196,7 +196,9 @@ impl From<models::signature::Signature> for Signature {
             models::signature::Signature::Chain(chain) => {
                 Signature::Chain(chain.into_iter().map(From::from).collect())
             }
-            models::signature::Signature::Single(signer) => Signature::Single(signer.into()),
+            models::signature::Signature::Single(signer) => {
+                Signature::Single(Box::new((*signer).into()))
+            }
         }
     }
 }
@@ -236,7 +238,9 @@ impl From<Signature> for models::signature::Signature {
             Signature::Chain(chain) => {
                 models::signature::Signature::Chain(chain.into_iter().map(From::from).collect())
             }
-            Signature::Single(signer) => models::signature::Signature::Single(signer.into()),
+            Signature::Single(signer) => {
+                models::signature::Signature::Single(Box::new((*signer).into()))
+            }
         }
     }
 }
@@ -359,7 +363,7 @@ impl FromXml for Signature {
                 }
                 _ => {
                     let signer = Signer::read_xml_element(event_reader, element_name, &[])?;
-                    signature = Some(Signature::Single(signer));
+                    signature = Some(Signature::Single(Box::new(signer)));
                 }
             }
         }
