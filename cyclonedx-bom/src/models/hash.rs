@@ -33,9 +33,11 @@ pub struct Hash {
 }
 
 impl Validate for Hash {
-    fn validate_version(&self, _version: SpecVersion) -> ValidationResult {
+    fn validate_version(&self, version: SpecVersion) -> ValidationResult {
         ValidationContext::new()
-            .add_field("alg", &self.alg, validate_hash_algorithm)
+            .add_field("alg", &self.alg, |alg| {
+                validate_hash_algorithm_version(alg, version)
+            })
             .add_field("content", &self.content, validate_hash_value)
             .into()
     }
@@ -55,6 +57,23 @@ impl Validate for Hashes {
 pub fn validate_hash_algorithm(algorithm: &HashAlgorithm) -> Result<(), ValidationError> {
     if matches!(algorithm, HashAlgorithm::UnknownHashAlgorithm(_)) {
         return Err(ValidationError::new("Unknown HashAlgorithm"));
+    }
+    Ok(())
+}
+
+fn validate_hash_algorithm_version(
+    algorithm: &HashAlgorithm,
+    version: SpecVersion,
+) -> Result<(), ValidationError> {
+    validate_hash_algorithm(algorithm)?;
+    if matches!(
+        algorithm,
+        HashAlgorithm::Streebog_256 | HashAlgorithm::Streebog_512
+    ) && version < SpecVersion::V1_7
+    {
+        return Err(
+            format!("Hash algorithm '{algorithm}' requires spec version 1.7 or later").into(),
+        );
     }
     Ok(())
 }
@@ -82,6 +101,12 @@ pub enum HashAlgorithm {
     #[strum(serialize = "BLAKE2b-512")]
     BLAKE2b_512,
     BLAKE3,
+    /// Added in 1.7
+    #[strum(serialize = "Streebog-256")]
+    Streebog_256,
+    /// Added in 1.7
+    #[strum(serialize = "Streebog-512")]
+    Streebog_512,
     #[doc(hidden)]
     #[strum(default)]
     UnknownHashAlgorithm(String),
@@ -101,6 +126,8 @@ impl HashAlgorithm {
             "BLAKE2b-384" => Self::BLAKE2b_384,
             "BLAKE2b-512" => Self::BLAKE2b_512,
             "BLAKE3" => Self::BLAKE3,
+            "Streebog-256" => Self::Streebog_256,
+            "Streebog-512" => Self::Streebog_512,
             unknown => Self::UnknownHashAlgorithm(unknown.to_string()),
         }
     }
@@ -200,6 +227,16 @@ mod test {
                 validate_hash_value(&HashValue(value.clone())).is_err(),
                 "{value:?} should be invalid"
             );
+        }
+    }
+
+    #[test]
+    fn it_should_accept_streebog_from_1_7() {
+        for name in ["Streebog-256", "Streebog-512"] {
+            let algorithm = HashAlgorithm::new_unchecked(name);
+            assert_eq!(algorithm.to_string(), name);
+            assert!(validate_hash_algorithm_version(&algorithm, SpecVersion::V1_7).is_ok());
+            assert!(validate_hash_algorithm_version(&algorithm, SpecVersion::V1_6).is_err());
         }
     }
 }
