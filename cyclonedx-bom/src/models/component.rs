@@ -656,11 +656,19 @@ impl ConfidenceScore {
     }
 }
 
-pub fn validate_identity_field(field: &IdentityField) -> Result<(), ValidationError> {
-    if let IdentityField::Unknown(unknown) = field {
-        return Err(format!("Unknown identity found '{}' given", unknown).into());
+pub fn validate_identity_field(
+    field: &IdentityField,
+    version: SpecVersion,
+) -> Result<(), ValidationError> {
+    match field {
+        IdentityField::Unknown(unknown) => {
+            Err(format!("Unknown identity found '{}' given", unknown).into())
+        }
+        IdentityField::OmniborId | IdentityField::Swhid if version < SpecVersion::V1_6 => {
+            Err(format!("Identity field '{field}' is not supported in version {version}").into())
+        }
+        _ => Ok(()),
     }
-    Ok(())
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, strum::Display, Hash)]
@@ -672,8 +680,14 @@ pub enum IdentityField {
     Version,
     Purl,
     Cpe,
+    /// Added in version 1.6
+    #[strum(serialize = "omniborId")]
+    OmniborId,
+    /// Added in version 1.6
+    Swhid,
     Swid,
     Hash,
+    #[strum(default)]
     Unknown(String),
 }
 
@@ -685,6 +699,8 @@ impl IdentityField {
             "version" => Self::Version,
             "purl" => Self::Purl,
             "cpe" => Self::Cpe,
+            "omniborId" => Self::OmniborId,
+            "swhid" => Self::Swhid,
             "swid" => Self::Swid,
             "hash" => Self::Hash,
             unknown => Self::Unknown(unknown.to_string()),
@@ -707,9 +723,11 @@ pub struct Identity {
 }
 
 impl Validate for Identity {
-    fn validate_version(&self, _version: SpecVersion) -> ValidationResult {
+    fn validate_version(&self, version: SpecVersion) -> ValidationResult {
         ValidationContext::new()
-            .add_field("field", &self.field, validate_identity_field)
+            .add_field("field", &self.field, |field| {
+                validate_identity_field(field, version)
+            })
             .add_field_option("confidence", self.confidence.as_ref(), validate_confidence)
             .into()
     }
@@ -1390,6 +1408,21 @@ mod test {
             SpecVersion::V1_5
         )
         .is_err());
+    }
+
+    #[test]
+    fn it_should_gate_identity_fields_added_in_1_6() {
+        for field in [IdentityField::OmniborId, IdentityField::Swhid] {
+            assert!(validate_identity_field(&field, SpecVersion::V1_5).is_err());
+            assert!(validate_identity_field(&field, SpecVersion::V1_6).is_ok());
+        }
+    }
+
+    #[test]
+    fn it_should_display_identity_fields_as_in_the_schema() {
+        assert_eq!(IdentityField::OmniborId.to_string(), "omniborId");
+        assert_eq!(IdentityField::Swhid.to_string(), "swhid");
+        assert_eq!(IdentityField::new_unchecked("bogus").to_string(), "bogus");
     }
 
     #[test]
