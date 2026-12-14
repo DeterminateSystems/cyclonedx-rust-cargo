@@ -847,7 +847,7 @@ mod test {
             }),
             properties: Some(Properties(vec![Property {
                 name: "property-a".to_string(),
-                value: NormalizedString::new("value"),
+                value: Some(NormalizedString::new("value")),
             }])),
         };
 

@@ -238,14 +238,14 @@ mod tests {
                 executed: Some("ls -las".into()),
                 properties: Some(Properties(vec![Property {
                     name: "Foo".into(),
-                    value: "Bar".into(),
+                    value: Some("Bar".into()),
                 }])),
             }]),
             description: Some("Description here".into()),
             name: Some("My step".into()),
             properties: Some(Properties(vec![Property {
                 name: "Foo".into(),
-                value: "Bar".into(),
+                value: Some("Bar".into()),
             }])),
         }
     }

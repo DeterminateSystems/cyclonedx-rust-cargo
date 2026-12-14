@@ -555,6 +555,159 @@ fn certificate_state_or_extension_mixing_one_of_arms_is_rejected() {
 }
 
 #[test]
+fn evidence_confidence_keeps_full_precision() {
+    for version in V1_5_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [{
+                    "type": "library",
+                    "name": "library",
+                    "evidence": { "identity": identity_for(version) }
+                }]
+            }),
+        );
+    }
+}
+
+/// 1.5 has a single identity object, later versions a list of them
+fn identity_for(version: SpecVersion) -> Value {
+    let identity = json!({
+        "field": "purl",
+        "confidence": 0.123456789,
+        "methods": [{ "technique": "hash-comparison", "confidence": 0.1 }]
+    });
+    if version == SpecVersion::V1_5 {
+        identity
+    } else {
+        json!([identity])
+    }
+}
+
+#[test]
+fn declaration_scores_keep_full_precision() {
+    for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+        assert_round_trip(
+            version,
+            json!({
+                "declarations": {
+                    "attestations": [{
+                        "map": [{
+                            "requirement": "requirement-1",
+                            "conformance": { "score": 0.123456789, "rationale": "r" },
+                            "confidence": { "score": 0.987654321, "rationale": "r" }
+                        }]
+                    }]
+                }
+            }),
+        );
+    }
+}
+
+#[test]
+fn empty_depends_on_and_provides_are_kept() {
+    for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [
+                    { "type": "library", "name": "a", "bom-ref": "a" },
+                    { "type": "library", "name": "b", "bom-ref": "b" }
+                ],
+                "dependencies": [
+                    { "ref": "a", "dependsOn": ["b"] },
+                    { "ref": "b", "dependsOn": [], "provides": [] }
+                ]
+            }),
+        );
+    }
+    for version in [SpecVersion::V1_4, SpecVersion::V1_5] {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [{ "type": "library", "name": "a", "bom-ref": "a" }],
+                "dependencies": [{ "ref": "a", "dependsOn": [] }]
+            }),
+        );
+    }
+}
+
+#[test]
+fn json_schema_keyword_is_kept() {
+    for version in [
+        SpecVersion::V1_4,
+        SpecVersion::V1_5,
+        SpecVersion::V1_6,
+        SpecVersion::V1_7,
+    ] {
+        let url = format!(
+            "http://cyclonedx.org/schema/bom-{}.schema.json",
+            spec_version_string(version)
+        );
+        assert_round_trip(version, json!({ "$schema": url }));
+    }
+    for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+        assert_round_trip(
+            version,
+            json!({ "$schema": "https://example.com/custom.json" }),
+        );
+    }
+}
+
+#[test]
+fn json_schema_keyword_follows_the_written_version() {
+    let input = wrap(
+        SpecVersion::V1_7,
+        json!({ "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json" }),
+    );
+    let bom = Bom::parse_json_value_with_version(input, SpecVersion::V1_7).unwrap();
+    for (version, expected) in [
+        (SpecVersion::V1_3, None),
+        (
+            SpecVersion::V1_5,
+            Some("http://cyclonedx.org/schema/bom-1.5.schema.json"),
+        ),
+        (
+            SpecVersion::V1_6,
+            Some("http://cyclonedx.org/schema/bom-1.6.schema.json"),
+        ),
+    ] {
+        let mut out = Vec::new();
+        bom.clone().output_as_json(&mut out, version).unwrap();
+        let out: Value = serde_json::from_slice(&out).unwrap();
+        assert_eq!(
+            out.get("$schema").and_then(Value::as_str),
+            expected,
+            "{version}"
+        );
+        validate_json_with_schema(&out, version).unwrap();
+    }
+}
+
+#[test]
+fn volume_without_mode_is_written_without_mode() {
+    for version in V1_5_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "formulation": [{
+                    "bom-ref": "formula",
+                    "workflows": [{
+                        "bom-ref": "workflow",
+                        "uid": "workflow",
+                        "taskTypes": ["build"],
+                        "workspaces": [
+                            { "bom-ref": "ws-1", "uid": "ws-1", "volume": { "name": "no-mode" } },
+                            { "bom-ref": "ws-2", "uid": "ws-2", "volume": { "name": "block", "mode": "block" } }
+                        ]
+                    }]
+                }]
+            }),
+        );
+    }
+}
+
+#[test]
 fn deprecated_single_identity_object_is_written_as_a_list() {
     let identity = json!({ "field": "purl", "confidence": 1.0 });
     for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
@@ -907,6 +1060,22 @@ fn organizational_entity_address() {
             json!({
                 "metadata": { "manufacturer": entity.clone() },
                 "components": [{ "type": "library", "name": "library", "supplier": entity.clone() }]
+            }),
+        );
+    }
+}
+
+#[test]
+fn property_without_value_is_written_without_value() {
+    for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+        assert_round_trip(
+            version,
+            json!({
+                "properties": [
+                    { "name": "flag" },
+                    { "name": "empty", "value": "" },
+                    { "name": "set", "value": "x" }
+                ]
             }),
         );
     }

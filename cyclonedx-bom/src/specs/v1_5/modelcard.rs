@@ -2390,7 +2390,7 @@ pub(crate) mod test {
         let expected = crate::specs::common::property::Properties(vec![
             crate::specs::common::property::Property {
                 name: "modelcard:custom-property".to_string(),
-                value: "custom-value".to_string(),
+                value: Some("custom-value".to_string()),
             },
         ]);
         assert_eq!(Some(expected), actual.properties);

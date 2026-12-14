@@ -677,13 +677,13 @@ mod test {
                 }]),
                 runtime_topology: Some(vec![Dependency {
                     dependency_ref: "component-1".into(),
-                    depends_on: vec![],
+                    depends_on: None,
                 }]),
                 properties: None,
             }]),
             task_dependencies: Some(vec![Dependency {
                 dependency_ref: "task-1".into(),
-                depends_on: vec![],
+                depends_on: None,
             }]),
             task_types: vec![TaskType("clean".into()), TaskType("build".into())],
             trigger: Some(Trigger {
@@ -712,7 +712,7 @@ mod test {
                     }),
                     properties: Some(Properties(vec![Property {
                         name: "Foo".into(),
-                        value: "Bar".into(),
+                        value: Some("Bar".into()),
                     }])),
                 }),
                 conditions: Some(vec![Condition {
@@ -720,7 +720,7 @@ mod test {
                     expression: Some("1 == 1".into()),
                     properties: Some(Properties(vec![Property {
                         name: "Foo".into(),
-                        value: "Bar".into(),
+                        value: Some("Bar".into()),
                     }])),
                 }]),
                 time_activated: Some("2023-01-01T00:00:00+00:00".into()),
@@ -755,7 +755,7 @@ mod test {
                 }]),
                 properties: Some(Properties(vec![Property {
                     name: "Foo".into(),
-                    value: "Bar".into(),
+                    value: Some("Bar".into()),
                 }])),
             }),
             steps: Some(vec![Step {
@@ -763,14 +763,14 @@ mod test {
                     executed: Some("ls -las".into()),
                     properties: Some(Properties(vec![Property {
                         name: "Foo".into(),
-                        value: "Bar".into(),
+                        value: Some("Bar".into()),
                     }])),
                 }]),
                 description: Some("Description here".into()),
                 name: Some("My step".into()),
                 properties: Some(Properties(vec![Property {
                     name: "Foo".into(),
-                    value: "Bar".into(),
+                    value: Some("Bar".into()),
                 }])),
             }]),
             inputs: Some(vec![
@@ -879,11 +879,11 @@ mod test {
             }]),
             runtime_topology: Some(vec![Dependency {
                 dependency_ref: "component-r".into(),
-                depends_on: vec![],
+                depends_on: None,
             }]),
             properties: Some(Properties(vec![Property {
                 name: "Foo".into(),
-                value: "Bar".into(),
+                value: Some("Bar".into()),
             }])),
         }
     }

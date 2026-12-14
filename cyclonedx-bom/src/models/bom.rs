@@ -137,6 +137,29 @@ pub struct Bom {
     /// Added in version 1.7
     pub citations: Option<Citations>,
     pub spec_version: SpecVersion,
+    /// The JSON Schema `$schema` keyword, as read from JSON.
+    ///
+    /// When writing, a CycloneDX schema URL is updated to the spec version written, since
+    /// the 1.4 and 1.5 schemas only accept their own URL; 1.3 has no `$schema`.
+    pub json_schema: Option<String>,
+}
+
+/// The `$schema` to write for `version`, given the one the BOM carries
+pub(crate) fn json_schema_for(schema: Option<&str>, version: SpecVersion) -> Option<String> {
+    let schema = schema?;
+    let canonical = format!("http://cyclonedx.org/schema/bom-{version}.schema.json");
+    let is_cyclonedx = [
+        "http://cyclonedx.org/schema/bom-",
+        "https://cyclonedx.org/schema/bom-",
+    ]
+    .iter()
+    .any(|prefix| schema.starts_with(prefix) && schema.ends_with(".schema.json"));
+    match version {
+        SpecVersion::V1_3 => None,
+        SpecVersion::V1_4 | SpecVersion::V1_5 => Some(canonical),
+        _ if is_cyclonedx => Some(canonical),
+        _ => Some(schema.to_string()),
+    }
 }
 
 impl Bom {
@@ -313,6 +336,7 @@ impl Default for Bom {
             definitions: None,
             citations: None,
             spec_version: SpecVersion::V1_3,
+            json_schema: None,
         }
     }
 }
@@ -434,7 +458,7 @@ impl Validate for Bom {
                     );
                 }
 
-                for sub_dependency in &dependency.dependencies {
+                for sub_dependency in dependency.dependencies.iter().flatten() {
                     if !bom_refs.contains(sub_dependency) {
                         context.add_custom(
                             "sub dependency_ref",
@@ -446,7 +470,7 @@ impl Validate for Bom {
                     }
                 }
 
-                for provided in &dependency.provides {
+                for provided in dependency.provides.iter().flatten() {
                     if !bom_refs.contains(provided) {
                         context.add_custom(
                             "provides_ref",
@@ -766,6 +790,7 @@ mod test {
         let bom = Bom {
             version: 1,
             spec_version: SpecVersion::V1_3,
+            json_schema: None,
             serial_number: None,
             metadata: None,
             components: None,
@@ -793,6 +818,7 @@ mod test {
         let bom = Bom {
             version: 1,
             spec_version: SpecVersion::V1_3,
+            json_schema: None,
             serial_number: None,
             metadata: None,
             components: None,
@@ -800,8 +826,8 @@ mod test {
             external_references: None,
             dependencies: Some(Dependencies(vec![Dependency {
                 dependency_ref: "dependency".to_string(),
-                dependencies: vec!["sub-dependency".to_string()],
-                provides: vec!["provided".to_string()],
+                dependencies: Some(vec!["sub-dependency".to_string()]),
+                provides: Some(vec!["provided".to_string()]),
             }])),
             compositions: None,
             properties: None,
@@ -841,6 +867,7 @@ mod test {
         let bom = Bom {
             version: 1,
             spec_version: SpecVersion::V1_5,
+            json_schema: None,
             serial_number: None,
             metadata: None,
             components: None,
@@ -884,6 +911,7 @@ mod test {
         let bom = Bom {
             version: 1,
             spec_version: SpecVersion::V1_3,
+            json_schema: None,
             serial_number: Some(UrnUuid("invalid uuid".to_string())),
             metadata: Some(Metadata {
                 timestamp: Some(DateTime("invalid datetime".to_string())),
@@ -948,8 +976,8 @@ mod test {
             }])),
             dependencies: Some(Dependencies(vec![Dependency {
                 dependency_ref: "dependency".to_string(),
-                dependencies: vec![],
-                provides: vec![],
+                dependencies: None,
+                provides: None,
             }])),
             compositions: Some(Compositions(vec![Composition {
                 bom_ref: Some(BomReference::new("composition-1")),
@@ -961,7 +989,7 @@ mod test {
             }])),
             properties: Some(Properties(vec![Property {
                 name: "name".to_string(),
-                value: NormalizedString("invalid\tvalue".to_string()),
+                value: Some(NormalizedString("invalid\tvalue".to_string())),
             }])),
             vulnerabilities: Some(Vulnerabilities(vec![Vulnerability {
                 bom_ref: None,
@@ -1098,6 +1126,7 @@ mod test {
         let validation_result = Bom {
             version: 1,
             spec_version: SpecVersion::V1_4,
+            json_schema: None,
             serial_number: None,
             metadata: Some(Metadata {
                 timestamp: None,

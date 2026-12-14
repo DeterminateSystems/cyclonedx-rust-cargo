@@ -752,8 +752,10 @@ fn create_dependencies(resolve: &ResolveMap) -> Dependencies {
         .values()
         .map(|node| Dependency {
             dependency_ref: node.id.to_string(),
-            dependencies: node.dependencies.iter().map(|d| d.to_string()).collect(),
-            provides: Vec::new(),
+            // A leaf is already declared by its own entry, so leave `dependsOn` out for it
+            dependencies: (!node.dependencies.is_empty())
+                .then(|| node.dependencies.iter().map(|d| d.to_string()).collect()),
+            provides: None,
         })
         .collect();
     Dependencies(deps)

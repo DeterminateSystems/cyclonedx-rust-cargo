@@ -1,6 +1,6 @@
 ---
 source: cyclonedx-bom/tests/specification_tests_v1_5.rs
-assertion_line: 54
+assertion_line: 61
 expression: bom_output
 input_file: cyclonedx-bom/tests/spec/1.5/valid-dependency-1.5.json
 ---
@@ -31,7 +31,8 @@ input_file: cyclonedx-bom/tests/spec/1.5/valid-dependency-1.5.json
   ],
   "dependencies": [
     {
-      "ref": "library-a"
+      "ref": "library-a",
+      "dependsOn": []
     },
     {
       "ref": "library-b",

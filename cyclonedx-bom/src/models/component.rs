@@ -649,21 +649,32 @@ impl Validate for Frame {
 }
 
 pub fn validate_confidence(confidence: &ConfidenceScore) -> Result<(), ValidationError> {
-    if confidence.get() < 0.0 || confidence.get() > 1.0 {
+    if !(0.0..=1.0).contains(&confidence.to_f64()) {
         return Err("Confidence score outside range 0.0 - 1.0".into());
     }
     Ok(())
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct ConfidenceScore(pub OrderedFloat<f32>);
+/// A confidence between 0 and 1, stored as an `f64` so any JSON number survives a round trip
+pub struct ConfidenceScore(pub OrderedFloat<f64>);
 
 impl ConfidenceScore {
+    /// Converts through the shortest decimal form of `value`, so `0.1_f32` becomes `0.1`
     pub fn new(value: f32) -> Self {
+        Self::from_f64(value.to_string().parse().unwrap_or(value as f64))
+    }
+
+    pub fn from_f64(value: f64) -> Self {
         Self(OrderedFloat(value))
     }
 
+    /// The confidence, rounded to the nearest `f32`
     pub fn get(&self) -> f32 {
+        self.0 .0 as f32
+    }
+
+    pub fn to_f64(&self) -> f64 {
         self.0 .0
     }
 }
@@ -903,7 +914,7 @@ mod test {
             }])),
             properties: Some(Properties(vec![Property {
                 name: "name".to_string(),
-                value: NormalizedString::new("value"),
+                value: Some(NormalizedString::new("value")),
             }])),
             components: Some(Components(vec![])),
             evidence: Some(ComponentEvidence {
@@ -1005,7 +1016,7 @@ mod test {
                 considerations: Some(Considerations::default()),
                 properties: Some(Properties(vec![Property {
                     name: "property".to_string(),
-                    value: NormalizedString("value".to_string()),
+                    value: Some(NormalizedString("value".to_string())),
                 }])),
             }),
             data: Some(vec![ComponentData {
@@ -1118,7 +1129,7 @@ mod test {
             }])),
             properties: Some(Properties(vec![Property {
                 name: "name".to_string(),
-                value: NormalizedString("invalid\tvalue".to_string()),
+                value: Some(NormalizedString("invalid\tvalue".to_string())),
             }])),
             components: Some(Components(vec![invalid_component()])),
             evidence: Some(ComponentEvidence {

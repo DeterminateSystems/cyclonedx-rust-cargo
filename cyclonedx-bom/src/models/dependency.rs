@@ -22,7 +22,8 @@ pub struct Dependencies(pub Vec<Dependency>);
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Dependency {
     pub dependency_ref: String,
-    pub dependencies: Vec<String>,
+    /// `Some(vec![])` states that there are no dependencies; `None` leaves it unsaid
+    pub dependencies: Option<Vec<String>>,
     /// Added in 1.6
-    pub provides: Vec<String>,
+    pub provides: Option<Vec<String>>,
 }

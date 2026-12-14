@@ -574,6 +574,35 @@ pub(crate) fn read_f32_tag<R: Read>(
     Ok(number)
 }
 
+pub(crate) fn read_f64_tag<R: Read>(
+    event_reader: &mut EventReader<R>,
+    element: &OwnedName,
+) -> Result<f64, XmlReadError> {
+    let element_display = element.to_string();
+    let content = event_reader
+        .next()
+        .map_err(to_xml_read_error(&element_display))
+        .and_then(inner_text_or_error(&element_display))?;
+
+    let number = match content.trim().parse::<f64>() {
+        Ok(n) => n,
+        Err(_) => {
+            return Err(XmlReadError::InvalidParseError {
+                value: content,
+                data_type: "f64".to_string(),
+                element: element_display,
+            })
+        }
+    };
+
+    event_reader
+        .next()
+        .map_err(to_xml_read_error(&element_display))
+        .and_then(closing_tag_or_error(element))?;
+
+    Ok(number)
+}
+
 pub(crate) fn read_boolean_tag<R: Read>(
     event_reader: &mut EventReader<R>,
     element: &OwnedName,
@@ -618,6 +647,19 @@ impl FromXml for f32 {
         Self: Sized,
     {
         read_f32_tag(event_reader, element_name)
+    }
+}
+
+impl FromXml for f64 {
+    fn read_xml_element<R: Read>(
+        event_reader: &mut EventReader<R>,
+        element_name: &OwnedName,
+        _attributes: &[OwnedAttribute],
+    ) -> Result<Self, XmlReadError>
+    where
+        Self: Sized,
+    {
+        read_f64_tag(event_reader, element_name)
     }
 }
 

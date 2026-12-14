@@ -310,7 +310,8 @@ input_file: cyclonedx-bom/tests/spec/1.5/valid-saasbom-1.5.json
       ]
     },
     {
-      "ref": "ms-2.example.com"
+      "ref": "ms-2.example.com",
+      "dependsOn": []
     },
     {
       "ref": "ms-3.example.com",

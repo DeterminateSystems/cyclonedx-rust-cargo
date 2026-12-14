@@ -311,7 +311,7 @@ mod test {
             }])),
             properties: Some(Properties(vec![Property {
                 name: "name".to_string(),
-                value: NormalizedString::new("value"),
+                value: Some(NormalizedString::new("value")),
             }])),
             services: Some(Services(vec![])),
             release_notes: None,
@@ -361,7 +361,7 @@ mod test {
             }])),
             properties: Some(Properties(vec![Property {
                 name: "name".to_string(),
-                value: NormalizedString("invalid\tvalue".to_string()),
+                value: Some(NormalizedString("invalid\tvalue".to_string())),
             }])),
             services: Some(Services(vec![Service::new("invalid\tname", None)])),
             release_notes: None,

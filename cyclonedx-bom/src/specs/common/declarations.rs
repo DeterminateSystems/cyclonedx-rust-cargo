@@ -558,7 +558,7 @@ pub(crate) mod base {
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Conformance {
         #[serde(skip_serializing_if = "Option::is_none")]
-        score: Option<f32>,
+        score: Option<f64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         rationale: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -568,7 +568,7 @@ pub(crate) mod base {
     impl From<models::declarations::Conformance> for Conformance {
         fn from(other: models::declarations::Conformance) -> Self {
             Self {
-                score: other.score.map(|s| s.get()),
+                score: other.score.map(|s| s.to_f64()),
                 rationale: other.rationale,
                 mitigation_strategies: from_bom_refs(other.mitigation_strategies),
             }
@@ -578,7 +578,7 @@ pub(crate) mod base {
     impl From<Conformance> for models::declarations::Conformance {
         fn from(other: Conformance) -> Self {
             Self {
-                score: other.score.map(ConfidenceScore::new),
+                score: other.score.map(ConfidenceScore::from_f64),
                 rationale: other.rationale,
                 mitigation_strategies: into_bom_refs(other.mitigation_strategies),
             }
@@ -616,7 +616,7 @@ pub(crate) mod base {
         {
             get_elements_lax! {
                 event_reader, element_name,
-                SCORE_TAG => score: f32,
+                SCORE_TAG => score: f64,
                 RATIONALE_TAG => rationale: String,
                 MITIGATION_STRATEGIES_TAG => mitigation_strategies: VecXmlReader<String, MitigationStrategyTag>,
             };
@@ -634,7 +634,7 @@ pub(crate) mod base {
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Confidence {
         #[serde(skip_serializing_if = "Option::is_none")]
-        score: Option<f32>,
+        score: Option<f64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         rationale: Option<String>,
     }
@@ -642,7 +642,7 @@ pub(crate) mod base {
     impl From<models::declarations::Confidence> for Confidence {
         fn from(other: models::declarations::Confidence) -> Self {
             Self {
-                score: other.score.map(|s| s.get()),
+                score: other.score.map(|s| s.to_f64()),
                 rationale: other.rationale,
             }
         }
@@ -651,7 +651,7 @@ pub(crate) mod base {
     impl From<Confidence> for models::declarations::Confidence {
         fn from(other: Confidence) -> Self {
             Self {
-                score: other.score.map(ConfidenceScore::new),
+                score: other.score.map(ConfidenceScore::from_f64),
                 rationale: other.rationale,
             }
         }
@@ -682,7 +682,7 @@ pub(crate) mod base {
         {
             get_elements_lax! {
                 event_reader, element_name,
-                SCORE_TAG => score: f32,
+                SCORE_TAG => score: f64,
                 RATIONALE_TAG => rationale: String,
             };
 

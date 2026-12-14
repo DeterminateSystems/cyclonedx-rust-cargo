@@ -132,10 +132,9 @@ pub(crate) mod base {
     #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Bom {
-        /// The JSON Schema `$schema` keyword. Accepted on input so that strict
-        /// deserialization does not reject it, but not modeled or written back.
-        #[serde(rename = "$schema", default, skip_serializing)]
-        schema: Option<serde::de::IgnoredAny>,
+        /// The JSON Schema `$schema` keyword
+        #[serde(rename = "$schema", skip_serializing_if = "Option::is_none")]
+        schema: Option<String>,
         bom_format: BomFormat,
         spec_version: SpecVersion,
         #[versioned("1.3", "1.4")]
@@ -194,7 +193,7 @@ pub(crate) mod base {
 
         fn try_from(other: models::bom::Bom) -> Result<Self, Self::Error> {
             Ok(Self {
-                schema: None,
+                schema: models::bom::json_schema_for(other.json_schema.as_deref(), SPEC_VERSION),
                 bom_format: BomFormat::CycloneDX,
                 spec_version: SPEC_VERSION,
                 version: other.version,
@@ -236,6 +235,7 @@ pub(crate) mod base {
     impl From<Bom> for models::bom::Bom {
         fn from(other: Bom) -> Self {
             Self {
+                json_schema: other.schema,
                 version: other.version,
                 serial_number: convert_optional(other.serial_number),
                 metadata: convert_optional(other.metadata),
@@ -843,6 +843,7 @@ pub(crate) mod base {
             models::bom::Bom {
                 version: 1,
                 spec_version: SPEC_VERSION,
+                json_schema: None,
                 serial_number: Some(models::bom::UrnUuid("fake-uuid".to_string())),
                 metadata: Some(corresponding_metadata()),
                 components: Some(corresponding_components()),

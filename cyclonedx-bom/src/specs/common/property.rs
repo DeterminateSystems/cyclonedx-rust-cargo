@@ -81,16 +81,15 @@ impl FromXml for Properties {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Property {
     pub(crate) name: String,
-    /// The schema does not require a value, read a missing one as empty like the XML reader does
-    #[serde(default)]
-    pub(crate) value: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) value: Option<String>,
 }
 
 impl From<models::property::Property> for Property {
     fn from(other: models::property::Property) -> Self {
         Self {
             name: other.name,
-            value: other.value.0,
+            value: other.value.map(|value| value.0),
         }
     }
 }
@@ -99,7 +98,7 @@ impl From<Property> for models::property::Property {
     fn from(other: Property) -> Self {
         Self {
             name: other.name,
-            value: NormalizedString::new_unchecked(other.value),
+            value: other.value.map(NormalizedString::new_unchecked),
         }
     }
 }
@@ -117,7 +116,9 @@ impl ToXml for Property {
             .map_err(to_xml_write_error(PROPERTY_TAG))?;
 
         writer
-            .write(XmlEvent::characters(&self.value))
+            .write(XmlEvent::characters(
+                self.value.as_deref().unwrap_or_default(),
+            ))
             .map_err(to_xml_write_error(PROPERTY_TAG))?;
 
         write_close_tag(writer, PROPERTY_TAG)?;
@@ -137,7 +138,10 @@ impl FromXml for Property {
     {
         let name = attribute_or_error(element_name, attributes, NAME_ATTR)?;
         let value = read_simple_tag(event_reader, element_name)?;
-        Ok(Self { name, value })
+        Ok(Self {
+            name,
+            value: Some(value),
+        })
     }
 }
 
@@ -149,14 +153,14 @@ pub(crate) mod test {
     pub(crate) fn example_properties() -> Properties {
         Properties(vec![Property {
             name: "name".to_string(),
-            value: "value".to_string(),
+            value: Some("value".to_string()),
         }])
     }
 
     pub(crate) fn corresponding_properties() -> models::property::Properties {
         models::property::Properties(vec![models::property::Property {
             name: "name".to_string(),
-            value: NormalizedString::new_unchecked("value".to_string()),
+            value: Some(NormalizedString::new_unchecked("value".to_string())),
         }])
     }
 
@@ -190,7 +194,7 @@ pub(crate) mod test {
             serde_json::from_str(r#"[{"name": "name"}]"#).expect("Failed to parse JSON");
         let expected = Properties(vec![Property {
             name: "name".to_string(),
-            value: String::new(),
+            value: None,
         }]);
         assert_eq!(actual, expected);
     }

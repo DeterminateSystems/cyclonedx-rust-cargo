@@ -5,6 +5,7 @@ expression: bom_output
 input_file: cyclonedx-bom/tests/spec/1.7/valid-machine-learning-considerations-env-1.7.json
 ---
 {
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
   "version": 1,
