@@ -49,6 +49,8 @@ pub(crate) mod base {
         modelcard::ModelCard,
         patent::PatentAssertions,
     };
+    #[versioned("1.5", "1.6", "1.7")]
+    use crate::utilities::convert_optional_vec;
     #[versioned("1.3")]
     use crate::{
         models::bom::SpecVersion,
@@ -201,13 +203,13 @@ pub(crate) mod base {
         pub(crate) model_card: Option<ModelCard>,
         #[versioned("1.5")]
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) data: Option<crate::specs::v1_5::component_data::ComponentData>,
+        pub(crate) data: Option<Vec<crate::specs::v1_5::component_data::ComponentData>>,
         #[versioned("1.6")]
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) data: Option<crate::specs::v1_6::component_data::ComponentData>,
+        pub(crate) data: Option<Vec<crate::specs::v1_6::component_data::ComponentData>>,
         #[versioned("1.7")]
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) data: Option<crate::specs::v1_7::component_data::ComponentData>,
+        pub(crate) data: Option<Vec<crate::specs::v1_7::component_data::ComponentData>>,
         #[versioned("1.6", "1.7")]
         #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) manufacturer: Option<OrganizationalEntity>,
@@ -320,7 +322,7 @@ pub(crate) mod base {
                 #[versioned("1.5", "1.6", "1.7")]
                 model_card: convert_optional(other.model_card),
                 #[versioned("1.5", "1.6", "1.7")]
-                data: convert_optional(other.data),
+                data: convert_optional_vec(other.data),
                 #[versioned("1.6", "1.7")]
                 manufacturer: convert_optional(other.manufacturer),
                 #[versioned("1.6", "1.7")]
@@ -387,7 +389,7 @@ pub(crate) mod base {
                 #[versioned("1.3", "1.4")]
                 data: None,
                 #[versioned("1.5", "1.6", "1.7")]
-                data: convert_optional(other.data),
+                data: convert_optional_vec(other.data),
                 #[versioned("1.3", "1.4", "1.5")]
                 manufacturer: None,
                 #[versioned("1.6", "1.7")]
@@ -610,7 +612,7 @@ pub(crate) mod base {
             }
 
             #[versioned("1.5", "1.6", "1.7")]
-            if let Some(data) = &self.data {
+            for data in self.data.iter().flatten() {
                 data.write_xml_named_element(writer, COMPONENT_DATA_TAG)?;
             }
 
@@ -699,11 +701,17 @@ pub(crate) mod base {
             #[versioned("1.5", "1.6", "1.7")]
             let mut model_card: Option<ModelCard> = None;
             #[versioned("1.5")]
-            let mut data: Option<crate::specs::v1_5::component_data::ComponentData> = None;
+            let mut data: Option<
+                Vec<crate::specs::v1_5::component_data::ComponentData>,
+            > = None;
             #[versioned("1.6")]
-            let mut data: Option<crate::specs::v1_6::component_data::ComponentData> = None;
+            let mut data: Option<
+                Vec<crate::specs::v1_6::component_data::ComponentData>,
+            > = None;
             #[versioned("1.7")]
-            let mut data: Option<crate::specs::v1_7::component_data::ComponentData> = None;
+            let mut data: Option<
+                Vec<crate::specs::v1_7::component_data::ComponentData>,
+            > = None;
             #[versioned("1.6", "1.7")]
             let mut manufacturer: Option<OrganizationalEntity> = None;
             #[versioned("1.6", "1.7")]
@@ -882,7 +890,7 @@ pub(crate) mod base {
                     reader::XmlEvent::StartElement {
                         name, attributes, ..
                     } if name.local_name == COMPONENT_DATA_TAG => {
-                        data = Some(
+                        data.get_or_insert_with(Vec::new).push(
                             crate::specs::v1_5::component_data::ComponentData::read_xml_element(
                                 event_reader,
                                 &name,
@@ -895,7 +903,7 @@ pub(crate) mod base {
                     reader::XmlEvent::StartElement {
                         name, attributes, ..
                     } if name.local_name == COMPONENT_DATA_TAG => {
-                        data = Some(
+                        data.get_or_insert_with(Vec::new).push(
                             crate::specs::v1_6::component_data::ComponentData::read_xml_element(
                                 event_reader,
                                 &name,
@@ -908,7 +916,7 @@ pub(crate) mod base {
                     reader::XmlEvent::StartElement {
                         name, attributes, ..
                     } if name.local_name == COMPONENT_DATA_TAG => {
-                        data = Some(
+                        data.get_or_insert_with(Vec::new).push(
                             crate::specs::v1_7::component_data::ComponentData::read_xml_element(
                                 event_reader,
                                 &name,
@@ -1905,7 +1913,7 @@ pub(crate) mod base {
                 #[versioned("1.5", "1.6", "1.7")]
                 model_card: Some(example_modelcard()),
                 #[versioned("1.5", "1.6", "1.7")]
-                data: Some(example_component_data()),
+                data: Some(vec![example_component_data()]),
                 #[versioned("1.6", "1.7")]
                 manufacturer: None,
                 #[versioned("1.6", "1.7")]
@@ -1964,7 +1972,7 @@ pub(crate) mod base {
                 #[versioned("1.3", "1.4")]
                 data: None,
                 #[versioned("1.5", "1.6", "1.7")]
-                data: Some(corresponding_component_data()),
+                data: Some(vec![corresponding_component_data()]),
                 #[versioned("1.3", "1.4", "1.5")]
                 manufacturer: None,
                 #[versioned("1.6", "1.7")]

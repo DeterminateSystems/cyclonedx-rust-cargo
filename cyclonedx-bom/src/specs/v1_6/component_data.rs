@@ -57,9 +57,8 @@ pub(crate) struct ComponentData {
     #[serde(skip_serializing_if = "Option::is_none")]
     // NOTE: this should be DataClassification but specs and examples differ.
     pub(crate) classification: Option<String>,
-    /// Marked as an array of `String`, but examples use a single entry
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) sensitive_data: Option<String>,
+    pub(crate) sensitive_data: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) graphics: Option<GraphicsCollection>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -146,7 +145,7 @@ impl ToInnerXml for ComponentData {
             write_simple_tag(writer, CLASSIFICATION_TAG, classification)?;
         }
 
-        if let Some(sensitive_data) = sensitive_data.as_ref() {
+        for sensitive_data in sensitive_data.iter().flatten() {
             write_simple_tag(writer, SENSITIVE_DATA_TAG, sensitive_data)?;
         }
 
@@ -187,7 +186,7 @@ impl FromXml for ComponentData {
         let mut graphics: Option<GraphicsCollection> = None;
         let mut description: Option<String> = None;
         let mut governance: Option<DataGovernance> = None;
-        let mut sensitive_data: Option<String> = None;
+        let mut sensitive_data: Option<Vec<String>> = None;
 
         let mut got_end_tag = false;
         while !got_end_tag {
@@ -249,7 +248,9 @@ impl FromXml for ComponentData {
                 reader::XmlEvent::StartElement { name, .. }
                     if name.local_name == SENSITIVE_DATA_TAG =>
                 {
-                    sensitive_data = Some(read_simple_tag(event_reader, &name)?);
+                    sensitive_data
+                        .get_or_insert_with(Vec::new)
+                        .push(read_simple_tag(event_reader, &name)?);
                 }
 
                 reader::XmlEvent::EndElement { name } if &name == element_name => {

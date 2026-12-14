@@ -735,3 +735,37 @@ fn tools_object_is_written_as_a_legacy_list_before_1_5() {
             .unwrap_or_else(|e| panic!("output is not schema-valid for {version}: {e:?}"));
     }
 }
+#[test]
+fn component_data_is_a_list() {
+    for version in V1_5_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [{
+                    "type": "data",
+                    "name": "training data",
+                    "data": [
+                        { "type": "dataset", "name": "first" },
+                        { "type": "configuration", "name": "second" }
+                    ]
+                }]
+            }),
+        );
+    }
+}
+
+#[test]
+fn component_data_sensitive_data_is_a_list() {
+    for version in V1_5_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [{
+                    "type": "data",
+                    "name": "customer records",
+                    "data": [{ "type": "dataset", "sensitiveData": ["PII", "PHI"] }]
+                }]
+            }),
+        );
+    }
+}

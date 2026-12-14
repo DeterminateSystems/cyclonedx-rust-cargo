@@ -80,7 +80,7 @@ pub struct Component {
     /// Added in version 1.5
     pub model_card: Option<ModelCard>,
     /// Added in version 1.5
-    pub data: Option<ComponentData>,
+    pub data: Option<Vec<ComponentData>>,
     /// Added in version 1.6
     pub manufacturer: Option<OrganizationalEntity>,
     /// Added in version 1.6, replaces deprecated `author`
@@ -926,7 +926,7 @@ mod test {
                             properties: Some(Properties(vec![])),
                         }),
                         classification: Some("data classification".to_string()),
-                        sensitive_data: Some("sensitive".to_string()),
+                        sensitive_data: Some(vec!["sensitive".to_string()]),
                         graphics: Some(GraphicsCollection {
                             description: Some("All graphics".to_string()),
                             collection: Some(vec![Graphic {
@@ -976,7 +976,7 @@ mod test {
                     value: NormalizedString("value".to_string()),
                 }])),
             }),
-            data: Some(ComponentData {
+            data: Some(vec![ComponentData {
                 bom_ref: None,
                 data_type: ComponentDataType::SourceCode,
                 name: Some("github".into()),
@@ -994,7 +994,7 @@ mod test {
                 graphics: None,
                 description: None,
                 governance: None,
-            }),
+            }]),
             manufacturer: None,
             authors: None,
             omnibor_id: None,

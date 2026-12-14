@@ -282,15 +282,17 @@ expression: actual
           }
         }
       },
-      "data": {
-        "type": "configuration",
-        "name": "config",
-        "contents": {
-          "attachment": {
-            "content": "foo: bar"
+      "data": [
+        {
+          "type": "configuration",
+          "name": "config",
+          "contents": {
+            "attachment": {
+              "content": "foo: bar"
+            }
           }
         }
-      }
+      ]
     },
     "manufacture": {
       "name": "name",
@@ -575,15 +577,17 @@ expression: actual
           }
         }
       },
-      "data": {
-        "type": "configuration",
-        "name": "config",
-        "contents": {
-          "attachment": {
-            "content": "foo: bar"
+      "data": [
+        {
+          "type": "configuration",
+          "name": "config",
+          "contents": {
+            "attachment": {
+              "content": "foo: bar"
+            }
           }
         }
-      }
+      ]
     }
   ],
   "services": [
