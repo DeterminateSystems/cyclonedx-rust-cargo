@@ -158,6 +158,57 @@ impl Component {
 impl Validate for Component {
     fn validate_version(&self, version: SpecVersion) -> ValidationResult {
         let mut ctx = ValidationContext::new();
+        ctx.add_since(
+            "signature",
+            self.signature.is_some(),
+            SpecVersion::V1_4,
+            version,
+        )
+        .add_since("data", self.data.is_some(), SpecVersion::V1_5, version)
+        .add_since(
+            "model_card",
+            self.model_card.is_some(),
+            SpecVersion::V1_5,
+            version,
+        )
+        .add_since(
+            "manufacturer",
+            self.manufacturer.is_some(),
+            SpecVersion::V1_6,
+            version,
+        )
+        .add_since(
+            "omnibor_id",
+            self.omnibor_id.is_some(),
+            SpecVersion::V1_6,
+            version,
+        )
+        .add_since("swhid", self.swhid.is_some(), SpecVersion::V1_6, version)
+        .add_since(
+            "crypto_properties",
+            self.crypto_properties.is_some(),
+            SpecVersion::V1_6,
+            version,
+        )
+        .add_since("tags", self.tags.is_some(), SpecVersion::V1_6, version)
+        .add_since(
+            "is_external",
+            self.is_external.is_some(),
+            SpecVersion::V1_7,
+            version,
+        )
+        .add_since(
+            "version_range",
+            self.version_range.is_some(),
+            SpecVersion::V1_7,
+            version,
+        )
+        .add_since(
+            "patent_assertions",
+            self.patent_assertions.is_some(),
+            SpecVersion::V1_7,
+            version,
+        );
         ctx.add_field("component_type", &self.component_type, |ct| {
             validate_classification(ct, version)
         });
@@ -172,19 +223,11 @@ impl Validate for Component {
         ctx.add_field_option("group", self.group.as_ref(), validate_normalized_string);
         ctx.add_field("name", &self.name, validate_normalized_string);
         ctx.add_field_option("version", self.version.as_ref(), validate_normalized_string);
-        ctx.add_field_option(
-            "description",
-            self.description.as_ref(),
-            validate_normalized_string,
-        );
+        // `description` and `copyright` are free text: JSON allows any string, and XML
+        // normalizes line breaks in an `xs:normalizedString` instead of rejecting them.
         ctx.add_enum_option("scope", self.scope.as_ref(), validate_scope);
         ctx.add_struct_option("hashes", self.hashes.as_ref(), version);
         ctx.add_struct_option("licenses", self.licenses.as_ref(), version);
-        ctx.add_field_option(
-            "copyright",
-            self.copyright.as_ref(),
-            validate_normalized_string,
-        );
         ctx.add_field_option("cpe", self.cpe.as_ref(), validate_cpe);
         ctx.add_field_option("purl", self.purl.as_ref(), validate_purl);
         ctx.add_struct_option("swid", self.swid.as_ref(), version);
@@ -207,8 +250,29 @@ impl Validate for Component {
             self.crypto_properties.as_ref(),
             version,
         );
+        ctx.add_field_option("version_range", self.version_range.as_ref(), |range| {
+            validate_component_version_range(range, self)
+        });
         ctx.into()
     }
+}
+
+/// The 1.7 rules for `versionRange`: it excludes `version`, needs `isExternal: true`, and must
+/// be 1 to 4096 characters long.
+fn validate_component_version_range(
+    range: &str,
+    component: &Component,
+) -> Result<(), ValidationError> {
+    if component.version.is_some() {
+        return Err("A component cannot have both `version` and `versionRange`".into());
+    }
+    if component.is_external != Some(true) {
+        return Err("`versionRange` is only allowed on components with `isExternal: true`".into());
+    }
+    if range.is_empty() || range.chars().count() > 4096 {
+        return Err("`versionRange` must be between 1 and 4096 characters long".into());
+    }
+    Ok(())
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -745,7 +809,7 @@ mod test {
             mime_type: Some(MimeType("text/text".to_string())),
             bom_ref: Some("bom ref".to_string()),
             supplier: Some(OrganizationalEntity {
-                bom_ref: Some(BomReference::new("Supplier 1")),
+                bom_ref: None,
                 name: Some(NormalizedString::new("name")),
                 url: None,
                 contact: None,
@@ -940,7 +1004,7 @@ mod test {
             version_range: None,
             patent_assertions: None,
         }];
-        let validation_result = Components(vec).validate();
+        let validation_result = Components(vec).validate_version(SpecVersion::V1_5);
 
         assert!(validation_result.passed());
     }
@@ -953,7 +1017,7 @@ mod test {
             mime_type: Some(MimeType("invalid mime type".to_string())),
             bom_ref: Some("bom ref".to_string()),
             supplier: Some(OrganizationalEntity {
-                bom_ref: Some(BomReference::new("Supplier 1")),
+                bom_ref: None,
                 name: Some(NormalizedString("invalid\tname".to_string())),
                 url: None,
                 contact: None,
@@ -1053,6 +1117,12 @@ mod test {
                 [(
                     0,
                     vec![
+                        validation::custom(
+                            "spec_version",
+                            [
+                                "'signature' requires spec version 1.4 or later",
+                            ]
+                        ),
                         validation::field("component_type", "Unknown classification"),
                         validation::field(
                             "mime_type",
@@ -1085,10 +1155,6 @@ mod test {
                             "version",
                             "NormalizedString contains invalid characters \\r \\n \\t or \\r\\n"
                         ),
-                        validation::field(
-                            "description",
-                            "NormalizedString contains invalid characters \\r \\n \\t or \\r\\n"
-                        ),
                         validation::r#enum(
                             "scope",
                             "Unknown scope"
@@ -1118,10 +1184,6 @@ mod test {
                                     )
                                 )]
                             )
-                        ),
-                        validation::field(
-                            "copyright",
-                            "NormalizedString contains invalid characters \\r \\n \\t or \\r\\n"
                         ),
                         validation::field(
                             "cpe",
@@ -1328,5 +1390,21 @@ mod test {
             SpecVersion::V1_5
         )
         .is_err());
+    }
+
+    #[test]
+    fn it_should_validate_version_range_rules() {
+        let component = |version: Option<&str>, is_external: Option<bool>, range: &str| {
+            let mut component = Component::new(Classification::Library, "library", "1.0.0", None);
+            component.version = version.map(NormalizedString::new);
+            component.is_external = is_external;
+            component.version_range = Some(range.to_string());
+            component.validate_version(SpecVersion::V1_7).passed()
+        };
+        assert!(component(None, Some(true), "vers:cargo/>=1.0.0"));
+        assert!(!component(Some("1.0.0"), Some(true), "vers:cargo/>=1.0.0"));
+        assert!(!component(None, Some(false), "vers:cargo/>=1.0.0"));
+        assert!(!component(None, None, "vers:cargo/>=1.0.0"));
+        assert!(!component(None, Some(true), ""));
     }
 }
