@@ -164,6 +164,8 @@ pub(crate) struct OrganizationalEntity {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) address: Option<PostalAddress>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) url: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) contact: Option<Vec<OrganizationalContact>>,
@@ -175,6 +177,7 @@ impl OrganizationalEntity {
         Self {
             bom_ref: None,
             name: Some(name.to_string()),
+            address: None,
             url: None,
             contact: None,
         }
@@ -186,6 +189,7 @@ impl From<models::organization::OrganizationalEntity> for OrganizationalEntity {
         Self {
             bom_ref: other.bom_ref.map(|r| r.0),
             name: other.name.map(|n| n.to_string()),
+            address: other.address.map(Into::into),
             url: other
                 .url
                 .map(|urls| urls.into_iter().map(|url| url.0).collect()),
@@ -199,6 +203,7 @@ impl From<OrganizationalEntity> for models::organization::OrganizationalEntity {
         Self {
             bom_ref: other.bom_ref.map(BomReference::new),
             name: other.name.map(NormalizedString::new_unchecked),
+            address: other.address.map(Into::into),
             url: other.url.map(|urls| urls.into_iter().map(Uri).collect()),
             contact: convert_optional_vec(other.contact),
         }
@@ -226,6 +231,10 @@ impl ToInnerXml for OrganizationalEntity {
             write_simple_tag(writer, NAME_TAG, name)?;
         }
 
+        if let Some(address) = &self.address {
+            address.write_xml_named_element(writer, ADDRESS_TAG)?;
+        }
+
         if let Some(urls) = &self.url {
             for url in urls {
                 write_simple_tag(writer, URL_TAG, url)?;
@@ -248,7 +257,10 @@ impl ToInnerXml for OrganizationalEntity {
     }
 
     fn will_write(&self) -> bool {
-        self.name.is_some() || self.url.is_some() || self.contact.is_some()
+        self.name.is_some()
+            || self.address.is_some()
+            || self.url.is_some()
+            || self.contact.is_some()
     }
 }
 
@@ -264,6 +276,7 @@ impl FromXml for OrganizationalEntity {
         let bom_ref = optional_attribute(attributes, BOM_REF_ATTR);
 
         let mut contact_name: Option<String> = None;
+        let mut address: Option<PostalAddress> = None;
         let mut url: Option<Vec<String>> = None;
         let mut contact: Option<Vec<OrganizationalContact>> = None;
 
@@ -275,6 +288,15 @@ impl FromXml for OrganizationalEntity {
             match next_element {
                 reader::XmlEvent::StartElement { name, .. } if name.local_name == NAME_TAG => {
                     contact_name = Some(read_simple_tag(event_reader, &name)?)
+                }
+                reader::XmlEvent::StartElement {
+                    name, attributes, ..
+                } if name.local_name == ADDRESS_TAG => {
+                    address = Some(PostalAddress::read_xml_element(
+                        event_reader,
+                        &name,
+                        &attributes,
+                    )?)
                 }
                 reader::XmlEvent::StartElement { name, .. } if name.local_name == URL_TAG => {
                     url.get_or_insert(Vec::new())
@@ -305,9 +327,143 @@ impl FromXml for OrganizationalEntity {
         Ok(Self {
             bom_ref,
             name: contact_name,
+            address,
             url,
             contact,
         })
+    }
+}
+
+/// An address, added in 1.6, see `postalAddress` in the schema
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct PostalAddress {
+    #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
+    pub(crate) bom_ref: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) country: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) region: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) locality: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) post_office_box_number: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) postal_code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) street_address: Option<String>,
+}
+
+impl From<models::organization::PostalAddress> for PostalAddress {
+    fn from(other: models::organization::PostalAddress) -> Self {
+        Self {
+            bom_ref: other.bom_ref.map(|r| r.0),
+            country: other.country,
+            region: other.region,
+            locality: other.locality,
+            post_office_box_number: other.post_office_box_number,
+            postal_code: other.postal_code,
+            street_address: other.street_address,
+        }
+    }
+}
+
+impl From<PostalAddress> for models::organization::PostalAddress {
+    fn from(other: PostalAddress) -> Self {
+        Self {
+            bom_ref: other.bom_ref.map(BomReference::new),
+            country: other.country,
+            region: other.region,
+            locality: other.locality,
+            post_office_box_number: other.post_office_box_number,
+            postal_code: other.postal_code,
+            street_address: other.street_address,
+        }
+    }
+}
+
+const ADDRESS_TAG: &str = "address";
+const COUNTRY_TAG: &str = "country";
+const REGION_TAG: &str = "region";
+const LOCALITY_TAG: &str = "locality";
+const POST_OFFICE_BOX_NUMBER_TAG: &str = "postOfficeBoxNumber";
+const POSTAL_CODE_TAG: &str = "postalCode";
+const STREET_ADDRESS_TAG: &str = "streetAddress";
+
+impl ToInnerXml for PostalAddress {
+    fn write_xml_named_element<W: std::io::Write>(
+        &self,
+        writer: &mut xml::EventWriter<W>,
+        tag: &str,
+    ) -> Result<(), XmlWriteError> {
+        let mut start_tag = XmlEvent::start_element(tag);
+        if let Some(bom_ref) = &self.bom_ref {
+            start_tag = start_tag.attr(BOM_REF_ATTR, bom_ref);
+        }
+        writer.write(start_tag).map_err(to_xml_write_error(tag))?;
+
+        for (field_tag, value) in [
+            (COUNTRY_TAG, &self.country),
+            (REGION_TAG, &self.region),
+            (LOCALITY_TAG, &self.locality),
+            (POST_OFFICE_BOX_NUMBER_TAG, &self.post_office_box_number),
+            (POSTAL_CODE_TAG, &self.postal_code),
+            (STREET_ADDRESS_TAG, &self.street_address),
+        ] {
+            if let Some(value) = value {
+                write_simple_tag(writer, field_tag, value)?;
+            }
+        }
+
+        write_close_tag(writer, tag)
+    }
+}
+
+impl FromXml for PostalAddress {
+    fn read_xml_element<R: std::io::Read>(
+        event_reader: &mut xml::EventReader<R>,
+        element_name: &xml::name::OwnedName,
+        attributes: &[xml::attribute::OwnedAttribute],
+    ) -> Result<Self, crate::errors::XmlReadError>
+    where
+        Self: Sized,
+    {
+        let mut address = Self {
+            bom_ref: optional_attribute(attributes, BOM_REF_ATTR),
+            country: None,
+            region: None,
+            locality: None,
+            post_office_box_number: None,
+            postal_code: None,
+            street_address: None,
+        };
+
+        loop {
+            let next_element = event_reader
+                .next()
+                .map_err(to_xml_read_error(&element_name.local_name))?;
+            match next_element {
+                reader::XmlEvent::StartElement { name, .. } => {
+                    let field = match name.local_name.as_str() {
+                        COUNTRY_TAG => &mut address.country,
+                        REGION_TAG => &mut address.region,
+                        LOCALITY_TAG => &mut address.locality,
+                        POST_OFFICE_BOX_NUMBER_TAG => &mut address.post_office_box_number,
+                        POSTAL_CODE_TAG => &mut address.postal_code,
+                        STREET_ADDRESS_TAG => &mut address.street_address,
+                        _ => {
+                            read_lax_validation_tag(event_reader, &name)?;
+                            continue;
+                        }
+                    };
+                    *field = Some(read_simple_tag(event_reader, &name)?);
+                }
+                reader::XmlEvent::EndElement { name } if &name == element_name => break,
+                unexpected => return Err(unexpected_element_error(element_name, unexpected)),
+            }
+        }
+
+        Ok(address)
     }
 }
 
@@ -340,6 +496,7 @@ pub(crate) mod test {
         OrganizationalEntity {
             bom_ref: None,
             name: Some("name".to_string()),
+            address: None,
             url: Some(vec!["url".to_string()]),
             contact: Some(vec![example_contact()]),
         }
@@ -349,6 +506,7 @@ pub(crate) mod test {
         models::organization::OrganizationalEntity {
             bom_ref: None,
             name: Some(NormalizedString::new_unchecked("name".to_string())),
+            address: None,
             url: Some(vec![Uri("url".to_string())]),
             contact: Some(vec![corresponding_contact()]),
         }
@@ -385,6 +543,7 @@ pub(crate) mod test {
             OrganizationalEntity {
                 bom_ref: Some("Supplier".to_string()),
                 name: Some("name".to_string()),
+                address: None,
                 url: Some(vec!["url".to_string()]),
                 contact: Some(vec![OrganizationalContact {
                     bom_ref: None,
@@ -404,6 +563,7 @@ pub(crate) mod test {
             OrganizationalEntity {
                 bom_ref: Some("Supplier".to_string()),
                 name: Some("name".to_string()),
+                address: None,
                 url: Some(vec!["url".to_string(), "url".to_string()]),
                 contact: Some(vec![example_contact(), example_contact()]),
             },
@@ -453,6 +613,7 @@ pub(crate) mod test {
         let expected = OrganizationalEntity {
             bom_ref: Some("Supplier".to_string()),
             name: Some("name".to_string()),
+            address: None,
             url: Some(vec!["url".to_string(), "url".to_string()]),
             contact: Some(vec![example_contact(), example_contact()]),
         };

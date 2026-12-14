@@ -345,6 +345,7 @@ mod test {
             organization: Some(OrganizationalEntity {
                 bom_ref: None,
                 name: Some(NormalizedString::new("Acme Inc")),
+                address: None,
                 url: None,
                 contact: None,
             }),

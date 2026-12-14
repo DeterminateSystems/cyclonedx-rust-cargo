@@ -21,7 +21,7 @@ use crate::{
         normalized_string::{validate_normalized_string, NormalizedString},
         uri::{validate_uri, Uri},
     },
-    validation::{Validate, ValidationContext, ValidationResult},
+    validation::{Validate, ValidationContext, ValidationError, ValidationResult},
 };
 
 use super::bom::{validate_bom_ref, BomReference, SpecVersion};
@@ -74,6 +74,8 @@ impl Validate for OrganizationalContact {
 pub struct OrganizationalEntity {
     pub bom_ref: Option<BomReference>,
     pub name: Option<NormalizedString>,
+    /// Added in version 1.6
+    pub address: Option<PostalAddress>,
     pub url: Option<Vec<Uri>>,
     pub contact: Option<Vec<OrganizationalContact>>,
 }
@@ -83,6 +85,7 @@ impl OrganizationalEntity {
         Self {
             bom_ref: None,
             name: Some(NormalizedString::new_unchecked(name.to_string())),
+            address: None,
             url: None,
             contact: None,
         }
@@ -96,12 +99,54 @@ impl Validate for OrganizationalEntity {
                 validate_bom_ref(bom_ref, version)
             })
             .add_field_option("name", self.name.as_ref(), validate_normalized_string)
+            .add_field_option("address", self.address.as_ref(), |address| {
+                validate_address_version(address, version)
+            })
+            .add_struct_option("address", self.address.as_ref(), version)
             .add_list_option("url", self.url.as_ref(), validate_uri)
             .add_list_option("contact", self.contact.as_ref(), |contact| {
                 contact.validate_version(version)
             })
             .into()
     }
+}
+
+/// An address used to identify a contactable location
+///
+/// Defined via the [CycloneDX JSON schema](https://cyclonedx.org/docs/1.6/json/#metadata_manufacturer_address).
+/// Added in version 1.6.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct PostalAddress {
+    pub bom_ref: Option<BomReference>,
+    /// The country name or the two-letter ISO 3166-1 country code
+    pub country: Option<String>,
+    /// The region or state in the country
+    pub region: Option<String>,
+    /// The locality or city within the country
+    pub locality: Option<String>,
+    pub post_office_box_number: Option<String>,
+    pub postal_code: Option<String>,
+    pub street_address: Option<String>,
+}
+
+impl Validate for PostalAddress {
+    fn validate_version(&self, version: SpecVersion) -> ValidationResult {
+        ValidationContext::new()
+            .add_field_option("bom-ref", self.bom_ref.as_ref(), |bom_ref| {
+                validate_bom_ref(bom_ref, version)
+            })
+            .into()
+    }
+}
+
+fn validate_address_version(
+    _address: &PostalAddress,
+    version: SpecVersion,
+) -> Result<(), ValidationError> {
+    if version < SpecVersion::V1_6 {
+        return Err("Organizational entity 'address' requires spec version 1.6 or later".into());
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -221,6 +266,7 @@ mod test {
         let entity = OrganizationalEntity {
             bom_ref: None,
             name: Some(NormalizedString::new_unchecked("invalid\tname".to_string())),
+            address: None,
             url: Some(vec![Uri("invalid uri".to_string())]),
             contact: Some(vec![OrganizationalContact {
                 bom_ref: None,
@@ -258,6 +304,22 @@ mod test {
             ]
             .into()
         );
+    }
+
+    #[test]
+    fn it_should_require_1_6_for_an_address() {
+        let mut entity = OrganizationalEntity::new("Acme Inc");
+        entity.address = Some(crate::models::organization::PostalAddress {
+            country: Some("US".to_string()),
+            ..Default::default()
+        });
+
+        assert!(entity
+            .validate_version(crate::models::bom::SpecVersion::V1_6)
+            .passed());
+        assert!(!entity
+            .validate_version(crate::models::bom::SpecVersion::V1_5)
+            .passed());
     }
 
     #[test]

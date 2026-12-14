@@ -21,6 +21,8 @@ use cyclonedx_bom_macros::versioned;
 #[versioned("1.3", "1.4", "1.5", "1.6", "1.7")]
 pub(crate) mod base {
     #[versioned("1.4", "1.5", "1.6", "1.7")]
+    use crate::specs::common::release_notes::ReleaseNotes;
+    #[versioned("1.4", "1.5", "1.6", "1.7")]
     use crate::specs::common::signature::Signature;
     #[versioned("1.6", "1.7")]
     use crate::xml::write_list_string_tag;
@@ -197,6 +199,9 @@ pub(crate) mod base {
         pub(crate) evidence: Option<ComponentEvidence>,
         #[versioned("1.4", "1.5", "1.6", "1.7")]
         #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) release_notes: Option<ReleaseNotes>,
+        #[versioned("1.4", "1.5", "1.6", "1.7")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) signature: Option<Signature>,
         #[versioned("1.5", "1.6", "1.7")]
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -318,6 +323,8 @@ pub(crate) mod base {
                 components: try_convert_optional(other.components)?,
                 evidence: convert_optional(other.evidence),
                 #[versioned("1.4", "1.5", "1.6", "1.7")]
+                release_notes: convert_optional(other.release_notes),
+                #[versioned("1.4", "1.5", "1.6", "1.7")]
                 signature: convert_optional(other.signature),
                 #[versioned("1.5", "1.6", "1.7")]
                 model_card: convert_optional(other.model_card),
@@ -378,6 +385,10 @@ pub(crate) mod base {
                 properties: convert_optional(other.properties),
                 components: convert_optional(other.components),
                 evidence: convert_optional(other.evidence),
+                #[versioned("1.3")]
+                release_notes: None,
+                #[versioned("1.4", "1.5", "1.6", "1.7")]
+                release_notes: convert_optional(other.release_notes),
                 #[versioned("1.3")]
                 signature: None,
                 #[versioned("1.4", "1.5", "1.6", "1.7")]
@@ -606,6 +617,11 @@ pub(crate) mod base {
                 }
             }
 
+            #[versioned("1.4", "1.5", "1.6", "1.7")]
+            if let Some(release_notes) = &self.release_notes {
+                release_notes.write_xml_element(writer)?;
+            }
+
             #[versioned("1.5", "1.6", "1.7")]
             if let Some(model_card) = &self.model_card {
                 model_card.write_xml_element(writer)?;
@@ -696,6 +712,8 @@ pub(crate) mod base {
             let mut properties: Option<Properties> = None;
             let mut components: Option<Components> = None;
             let mut evidence: Option<ComponentEvidence> = None;
+            #[versioned("1.4", "1.5", "1.6", "1.7")]
+            let mut release_notes: Option<ReleaseNotes> = None;
             #[versioned("1.4", "1.5", "1.6", "1.7")]
             let mut signature: Option<Signature> = None;
             #[versioned("1.5", "1.6", "1.7")]
@@ -868,6 +886,16 @@ pub(crate) mod base {
                     #[versioned("1.4", "1.5", "1.6", "1.7")]
                     reader::XmlEvent::StartElement {
                         name, attributes, ..
+                    } if name.local_name == RELEASE_NOTES_TAG => {
+                        release_notes = Some(ReleaseNotes::read_xml_element(
+                            event_reader,
+                            &name,
+                            &attributes,
+                        )?)
+                    }
+                    #[versioned("1.4", "1.5", "1.6", "1.7")]
+                    reader::XmlEvent::StartElement {
+                        name, attributes, ..
                     } if name.local_name == SIGNATURE_TAG => {
                         signature = Some(Signature::read_xml_element(
                             event_reader,
@@ -1029,6 +1057,8 @@ pub(crate) mod base {
                 properties,
                 components,
                 evidence,
+                #[versioned("1.4", "1.5", "1.6", "1.7")]
+                release_notes,
                 #[versioned("1.4", "1.5", "1.6", "1.7")]
                 signature,
                 #[versioned("1.5", "1.6", "1.7")]
@@ -1326,6 +1356,8 @@ pub(crate) mod base {
     }
 
     const EVIDENCE_TAG: &str = "evidence";
+    #[versioned("1.4", "1.5", "1.6", "1.7")]
+    const RELEASE_NOTES_TAG: &str = "releaseNotes";
 
     impl ToXml for ComponentEvidence {
         fn write_xml_element<W: std::io::Write>(
@@ -1909,6 +1941,8 @@ pub(crate) mod base {
                 components: Some(example_empty_components()),
                 evidence: Some(example_evidence()),
                 #[versioned("1.4", "1.5", "1.6", "1.7")]
+                release_notes: None,
+                #[versioned("1.4", "1.5", "1.6", "1.7")]
                 signature: Some(example_signature()),
                 #[versioned("1.5", "1.6", "1.7")]
                 model_card: Some(example_modelcard()),
@@ -1961,6 +1995,7 @@ pub(crate) mod base {
                 properties: Some(corresponding_properties()),
                 components: Some(corresponding_empty_components()),
                 evidence: Some(corresponding_evidence()),
+                release_notes: None,
                 #[versioned("1.3")]
                 signature: None,
                 #[versioned("1.4", "1.5", "1.6", "1.7")]

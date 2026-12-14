@@ -20,6 +20,8 @@ use cyclonedx_bom_macros::versioned;
 
 #[versioned("1.3", "1.4", "1.5", "1.6", "1.7")]
 pub(crate) mod base {
+    #[versioned("1.4", "1.5", "1.6", "1.7")]
+    use crate::specs::common::release_notes::ReleaseNotes;
     #[versioned("1.6", "1.7")]
     use crate::xml::write_list_string_tag;
     #[versioned("1.3", "1.4")]
@@ -90,6 +92,8 @@ pub(crate) mod base {
     }
 
     const SERVICES_TAG: &str = "services";
+    #[versioned("1.4", "1.5", "1.6", "1.7")]
+    const RELEASE_NOTES_TAG: &str = "releaseNotes";
 
     impl ToXml for Services {
         fn write_xml_element<W: std::io::Write>(
@@ -153,6 +157,9 @@ pub(crate) mod base {
         pub(crate) services: Option<Services>,
         #[versioned("1.4", "1.5", "1.6", "1.7")]
         #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) release_notes: Option<ReleaseNotes>,
+        #[versioned("1.4", "1.5", "1.6", "1.7")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) signature: Option<Signature>,
         #[versioned("1.5", "1.6", "1.7")]
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -188,6 +195,8 @@ pub(crate) mod base {
                 properties: convert_optional(other.properties),
                 services: try_convert_optional(other.services)?,
                 #[versioned("1.4", "1.5", "1.6", "1.7")]
+                release_notes: convert_optional(other.release_notes),
+                #[versioned("1.4", "1.5", "1.6", "1.7")]
                 signature: convert_optional(other.signature),
                 #[versioned("1.5", "1.6", "1.7")]
                 trust_zone: other.trust_zone.map(|tz| tz.to_string()),
@@ -217,6 +226,8 @@ pub(crate) mod base {
                 external_references: convert_optional(other.external_references),
                 properties: convert_optional(other.properties),
                 services: convert_optional(other.services),
+                #[versioned("1.4", "1.5", "1.6", "1.7")]
+                release_notes: convert_optional(other.release_notes),
                 #[versioned("1.4", "1.5", "1.6", "1.7")]
                 signature: convert_optional(other.signature),
                 #[versioned("1.5", "1.6", "1.7")]
@@ -248,6 +259,10 @@ pub(crate) mod base {
                 external_references: convert_optional(other.external_references),
                 properties: convert_optional(other.properties),
                 services: convert_optional(other.services),
+                #[versioned("1.3")]
+                release_notes: None,
+                #[versioned("1.4", "1.5", "1.6", "1.7")]
+                release_notes: convert_optional(other.release_notes),
                 #[versioned("1.3")]
                 signature: None,
                 #[versioned("1.4", "1.5", "1.6", "1.7")]
@@ -378,6 +393,11 @@ pub(crate) mod base {
                 services.write_xml_element(writer)?;
             }
 
+            #[versioned("1.4", "1.5", "1.6", "1.7")]
+            if let Some(release_notes) = &self.release_notes {
+                release_notes.write_xml_element(writer)?;
+            }
+
             #[versioned("1.6", "1.7")]
             if let Some(tags) = &self.tags {
                 write_list_string_tag(writer, TAGS_TAG, TAG_TAG, tags)?;
@@ -419,6 +439,8 @@ pub(crate) mod base {
             let mut external_references: Option<ExternalReferences> = None;
             let mut properties: Option<Properties> = None;
             let mut services: Option<Services> = None;
+            #[versioned("1.4", "1.5", "1.6", "1.7")]
+            let mut release_notes: Option<ReleaseNotes> = None;
             #[versioned("1.4", "1.5", "1.6", "1.7")]
             let mut signature: Option<Signature> = None;
             #[versioned("1.5", "1.6", "1.7")]
@@ -530,6 +552,16 @@ pub(crate) mod base {
                     #[versioned("1.4", "1.5", "1.6", "1.7")]
                     reader::XmlEvent::StartElement {
                         name, attributes, ..
+                    } if name.local_name == RELEASE_NOTES_TAG => {
+                        release_notes = Some(ReleaseNotes::read_xml_element(
+                            event_reader,
+                            &name,
+                            &attributes,
+                        )?)
+                    }
+                    #[versioned("1.4", "1.5", "1.6", "1.7")]
+                    reader::XmlEvent::StartElement {
+                        name, attributes, ..
                     } if name.local_name == SIGNATURE_TAG => {
                         signature = Some(Signature::read_xml_element(
                             event_reader,
@@ -589,6 +621,8 @@ pub(crate) mod base {
                 external_references,
                 properties,
                 services,
+                #[versioned("1.4", "1.5", "1.6", "1.7")]
+                release_notes,
                 #[versioned("1.4", "1.5", "1.6", "1.7")]
                 signature,
                 #[versioned("1.5", "1.6", "1.7")]
@@ -922,6 +956,8 @@ pub(crate) mod base {
                 properties: Some(example_properties()),
                 services: Some(Services(vec![])),
                 #[versioned("1.4", "1.5", "1.6", "1.7")]
+                release_notes: None,
+                #[versioned("1.4", "1.5", "1.6", "1.7")]
                 signature: Some(example_signature()),
                 #[versioned("1.5", "1.6", "1.7")]
                 trust_zone: Some("trust zone".to_string()),
@@ -947,6 +983,7 @@ pub(crate) mod base {
                 external_references: Some(corresponding_external_references()),
                 properties: Some(corresponding_properties()),
                 services: Some(models::service::Services(vec![])),
+                release_notes: None,
                 #[versioned("1.3")]
                 signature: None,
                 #[versioned("1.4", "1.5", "1.6", "1.7")]
@@ -986,6 +1023,7 @@ pub(crate) mod base {
                         OrganizationalEntity {
                             bom_ref: None,
                             name: Some("Organization 1".to_string()),
+                            address: None,
                             url: None,
                             contact: None,
                         },
@@ -1027,6 +1065,7 @@ pub(crate) mod base {
                                 name: Some(NormalizedString::new_unchecked(
                                     "Organization 1".to_string(),
                                 )),
+                                address: None,
                                 url: None,
                                 contact: None,
                             },

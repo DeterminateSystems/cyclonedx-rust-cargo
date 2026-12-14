@@ -45,6 +45,7 @@ use super::bom::{validate_bom_ref, SpecVersion};
 use super::component_data::ComponentData;
 use super::crypto_properties::CryptoProperties;
 use super::modelcard::ModelCard;
+use super::release_notes::ReleaseNotes;
 use super::signature::Signature;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -75,6 +76,8 @@ pub struct Component {
     pub properties: Option<Properties>,
     pub components: Option<Components>,
     pub evidence: Option<ComponentEvidence>,
+    /// Added in version 1.4
+    pub release_notes: Option<ReleaseNotes>,
     /// Added in version 1.4
     pub signature: Option<Signature>,
     /// Added in version 1.5
@@ -140,6 +143,7 @@ impl Component {
             properties: None,
             components: None,
             evidence: None,
+            release_notes: None,
             signature: None,
             model_card: None,
             data: None,
@@ -159,6 +163,12 @@ impl Validate for Component {
     fn validate_version(&self, version: SpecVersion) -> ValidationResult {
         let mut ctx = ValidationContext::new();
         ctx.add_since(
+            "release_notes",
+            self.release_notes.is_some(),
+            SpecVersion::V1_4,
+            version,
+        )
+        .add_since(
             "signature",
             self.signature.is_some(),
             SpecVersion::V1_4,
@@ -240,6 +250,7 @@ impl Validate for Component {
         ctx.add_struct_option("properties", self.properties.as_ref(), version);
         ctx.add_struct_option("components", self.components.as_ref(), version);
         ctx.add_struct_option("evidence", self.evidence.as_ref(), version);
+        ctx.add_struct_option("release_notes", self.release_notes.as_ref(), version);
         ctx.add_struct_option(
             "patent_assertions",
             self.patent_assertions.as_ref(),
@@ -829,6 +840,7 @@ mod test {
             supplier: Some(OrganizationalEntity {
                 bom_ref: None,
                 name: Some(NormalizedString::new("name")),
+                address: None,
                 url: None,
                 contact: None,
             }),
@@ -920,6 +932,7 @@ mod test {
                     tools: None,
                 }]),
             }),
+            release_notes: None,
             signature: Some(Signature::single(Algorithm::HS512, "abcdefgh")),
             model_card: Some(ModelCard {
                 bom_ref: None,
@@ -1037,6 +1050,7 @@ mod test {
             supplier: Some(OrganizationalEntity {
                 bom_ref: None,
                 name: Some(NormalizedString("invalid\tname".to_string())),
+                address: None,
                 url: None,
                 contact: None,
             }),
@@ -1114,6 +1128,7 @@ mod test {
                 callstack: None,
                 identity: None,
             }),
+            release_notes: None,
             signature: Some(Signature::single(Algorithm::HS512, "abcdefgh")),
             model_card: None,
             data: None,
@@ -1366,6 +1381,7 @@ mod test {
             properties: None,
             components: None,
             evidence: None,
+            release_notes: None,
             signature: None,
             model_card: None,
             data: None,

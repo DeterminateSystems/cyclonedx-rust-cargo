@@ -33,6 +33,7 @@ pub(crate) mod license;
 pub(crate) mod metadata;
 pub(crate) mod organization;
 pub(crate) mod property;
+pub(crate) mod release_notes;
 pub(crate) mod service;
 pub(crate) mod signature;
 pub(crate) mod tool;

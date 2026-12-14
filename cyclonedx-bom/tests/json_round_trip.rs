@@ -793,3 +793,104 @@ fn component_data_sensitive_data_is_a_list() {
         );
     }
 }
+
+fn example_release_notes() -> Value {
+    json!({
+        "type": "major",
+        "title": "My new release",
+        "featuredImage": "https://example.com/featured.png",
+        "socialImage": "https://example.com/social.png",
+        "description": "This release is great",
+        "timestamp": "2021-01-01T00:00:00Z",
+        "aliases": ["First release"],
+        "tags": ["beta"],
+        "resolves": [{
+            "type": "security",
+            "id": "CVE-2021-44228",
+            "name": "Log4Shell",
+            "source": { "name": "NVD", "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-44228" },
+            "references": ["https://logging.apache.org/log4j/2.x/security.html"]
+        }],
+        "notes": [{
+            "locale": "en-US",
+            "text": { "contentType": "text/plain", "content": "Some notes" }
+        }],
+        "properties": [{ "name": "foo", "value": "bar" }]
+    })
+}
+
+#[test]
+fn component_release_notes() {
+    for version in V1_4_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [{
+                    "type": "library",
+                    "name": "library",
+                    "releaseNotes": example_release_notes()
+                }]
+            }),
+        );
+    }
+}
+
+#[test]
+fn service_release_notes() {
+    for version in V1_4_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "services": [{ "name": "service", "releaseNotes": example_release_notes() }]
+            }),
+        );
+    }
+}
+
+#[test]
+fn jsf_signer_fields() {
+    let signer = json!({
+        "algorithm": "ES256",
+        "keyId": "example.com:p256",
+        "publicKey": { "kty": "EC", "crv": "P-256", "x": "6BKxpty8cI", "y": "mCbcvUzm44j3Lt2b5BPyQloQ91tf2D2V-gzeUxWaUdg" },
+        "certificatePath": ["MIIB-TCCAVigAwIBAgIGAWFcc4YkMAwGCCqGSM49BAMEBQAw"],
+        "excludes": ["notSigned"],
+        "value": "ybT1qz5zHNi4Ndc6y7Zhamuf51IqXkPkZwjH1XcC-KSuBiaQplTw6Jasf2MbCLg3CF7PAdnMO__WSLwvI5r2jA"
+    });
+    for version in V1_4_AND_LATER {
+        assert_round_trip(
+            version,
+            json!({
+                "components": [{ "type": "library", "name": "single", "signature": signer.clone() }],
+                "services": [{ "name": "signers", "signature": { "signers": [signer.clone()] } }],
+                "signature": { "chain": [signer.clone()] }
+            }),
+        );
+    }
+}
+
+#[test]
+fn organizational_entity_address() {
+    let entity = json!({
+        "name": "Acme Inc",
+        "address": {
+            "bom-ref": "acme-hq",
+            "country": "US",
+            "region": "Texas",
+            "locality": "Austin",
+            "postOfficeBoxNumber": "901",
+            "postalCode": "78758",
+            "streetAddress": "100 Main Street"
+        },
+        "url": ["https://example.com"]
+    });
+    for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+        assert_round_trip(
+            version,
+            json!({
+                "metadata": { "manufacturer": entity.clone() },
+                "components": [{ "type": "library", "name": "library", "supplier": entity.clone() }]
+            }),
+        );
+    }
+}

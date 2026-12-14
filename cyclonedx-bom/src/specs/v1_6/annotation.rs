@@ -665,6 +665,7 @@ pub(crate) mod test {
             annotator: Annotator::Organization(OrganizationalEntity {
                 bom_ref: Some("Acme".to_string()),
                 name: Some(String::from("Acme, Inc.")),
+                address: None,
                 url: Some(vec!["https://example.com".to_string()]),
                 contact: Some(vec![OrganizationalContact {
                     bom_ref: Some("contact-1".to_string()),

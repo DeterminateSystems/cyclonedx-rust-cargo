@@ -1573,6 +1573,7 @@ pub(crate) mod base {
                 |bom_ref: Option<&str>, name: &str| models::organization::OrganizationalEntity {
                     bom_ref: bom_ref.map(BomReference::new),
                     name: Some(NormalizedString::new_unchecked(name.to_string())),
+                    address: None,
                     url: None,
                     contact: None,
                 };

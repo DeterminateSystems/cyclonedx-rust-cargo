@@ -576,6 +576,7 @@ pub(crate) mod base {
                 provider: Some(OrganizationalEntity {
                     bom_ref: None,
                     name: Some("Acme Org".to_string()),
+                    address: None,
                     url: Some(vec!["https://example.com".to_string()]),
                     contact: None,
                 }),
@@ -591,6 +592,7 @@ pub(crate) mod base {
                 external_references: None,
                 properties: None,
                 services: None,
+                release_notes: None,
                 signature: None,
                 trust_zone: None,
                 #[versioned("1.7")]
@@ -625,6 +627,7 @@ pub(crate) mod base {
                 properties: None,
                 components: None,
                 evidence: None,
+                release_notes: None,
                 signature: None,
                 model_card: None,
                 data: None,
