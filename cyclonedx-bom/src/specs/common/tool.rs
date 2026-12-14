@@ -229,6 +229,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Tool {
         #[serde(skip_serializing_if = "Option::is_none")]

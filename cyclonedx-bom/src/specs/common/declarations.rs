@@ -177,6 +177,7 @@ pub(crate) mod base {
 
     /// bom-1.6.schema.json #properties/declarations
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Declarations {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -274,6 +275,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Assessor {
         #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -344,6 +346,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Attestation {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -463,6 +466,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct AttestationMap {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -550,6 +554,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Conformance {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -625,6 +630,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Confidence {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -685,6 +691,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Claim {
         #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -866,6 +873,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct DeclarationEvidence {
         #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -1048,6 +1056,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct EvidenceData {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -1176,6 +1185,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct EvidenceDataContents {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -1235,6 +1245,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Targets {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -1311,6 +1322,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Affirmation {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -1378,6 +1390,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Signatory {
         #[serde(skip_serializing_if = "Option::is_none")]

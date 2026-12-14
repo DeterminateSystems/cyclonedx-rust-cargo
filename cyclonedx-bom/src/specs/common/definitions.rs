@@ -54,6 +54,7 @@ pub(crate) mod base {
     const EXTERNAL_REFERENCES_TAG: &str = "externalReferences";
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Definitions {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -220,6 +221,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Standard {
         #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -408,6 +410,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Requirement {
         #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -591,6 +594,7 @@ pub(crate) mod base {
     }
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Level {
         #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]

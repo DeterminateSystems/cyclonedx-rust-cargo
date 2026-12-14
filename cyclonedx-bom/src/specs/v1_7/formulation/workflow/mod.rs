@@ -30,6 +30,7 @@ use xml::{reader, writer};
 
 /// bom-1.5.schema.json #definitions/workflow
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Workflow {
     #[serde(rename = "bom-ref")]
@@ -279,6 +280,7 @@ impl FromXml for TaskType {
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub struct Task {
     #[serde(rename = "bom-ref")]

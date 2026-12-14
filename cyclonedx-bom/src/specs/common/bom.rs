@@ -129,8 +129,13 @@ pub(crate) mod base {
     const NS: &str = "http://cyclonedx.org/schema/bom/1.7";
 
     #[derive(Debug, Deserialize, Serialize, PartialEq)]
+    #[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Bom {
+        /// The JSON Schema `$schema` keyword. Accepted on input so that strict
+        /// deserialization does not reject it, but not modeled or written back.
+        #[serde(rename = "$schema", default, skip_serializing)]
+        schema: Option<serde::de::IgnoredAny>,
         bom_format: BomFormat,
         spec_version: SpecVersion,
         #[versioned("1.3", "1.4")]
@@ -189,6 +194,7 @@ pub(crate) mod base {
 
         fn try_from(other: models::bom::Bom) -> Result<Self, Self::Error> {
             Ok(Self {
+                schema: None,
                 bom_format: BomFormat::CycloneDX,
                 spec_version: SPEC_VERSION,
                 version: other.version,
@@ -616,6 +622,7 @@ pub(crate) mod base {
                 })?;
 
             Ok(Self {
+                schema: None,
                 bom_format: BomFormat::CycloneDX,
                 spec_version: SPEC_VERSION,
                 version,
@@ -770,6 +777,7 @@ pub(crate) mod base {
 
         pub(crate) fn minimal_bom_example() -> Bom {
             Bom {
+                schema: None,
                 bom_format: BomFormat::CycloneDX,
                 spec_version: SPEC_VERSION,
                 version: 1,
@@ -801,6 +809,7 @@ pub(crate) mod base {
 
         pub(crate) fn full_bom_example() -> Bom {
             Bom {
+                schema: None,
                 bom_format: BomFormat::CycloneDX,
                 spec_version: SPEC_VERSION,
                 version: 1,

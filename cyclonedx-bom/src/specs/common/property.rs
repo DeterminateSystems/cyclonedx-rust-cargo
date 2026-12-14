@@ -77,6 +77,7 @@ impl FromXml for Properties {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Property {
     pub(crate) name: String,

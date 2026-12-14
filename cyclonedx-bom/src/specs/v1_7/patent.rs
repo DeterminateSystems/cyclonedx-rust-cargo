@@ -55,6 +55,7 @@ fn required<T>(value: Option<T>, field: &str, element: &str) -> Result<T, XmlRea
 /// JSON accepts either an `organizationalEntity` or an `organizationalContact` object without a
 /// discriminator, so the object is read once with the fields of both and classified afterwards.
 #[derive(Deserialize)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 struct OrganizationOrIndividualJson {
     #[serde(rename = "bom-ref")]
@@ -143,6 +144,7 @@ impl FromXml for PatentAssertions {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PatentAssertion {
     #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -453,6 +455,7 @@ impl ToXml for PatentDefinition {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Patent {
     #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -803,6 +806,7 @@ impl FromXml for PatentAssignee {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PatentFamily {
     #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -937,6 +941,7 @@ impl FromXml for PatentFamily {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PriorityApplication {
     pub(crate) application_number: String,

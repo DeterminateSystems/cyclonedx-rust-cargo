@@ -35,6 +35,7 @@ use crate::{
 
 /// bom-1.5.schema.json #definitions/attachment
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Attachment {
     pub(crate) content: String,

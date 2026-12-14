@@ -31,6 +31,7 @@ use crate::{
 /// Represents the `ProofOfConcept` field.
 /// See https://cyclonedx.org/docs/1.5/json/#vulnerabilities_items_proofOfConcept
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ProofOfConcept {
     #[serde(skip_serializing_if = "Option::is_none")]

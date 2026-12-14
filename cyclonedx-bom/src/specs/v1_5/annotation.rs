@@ -111,6 +111,7 @@ impl FromXml for Annotations {
 
 /// A single annotation.
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Annotation {
     /// Optional identifier to reference the annotation elsewhere in the Bom.

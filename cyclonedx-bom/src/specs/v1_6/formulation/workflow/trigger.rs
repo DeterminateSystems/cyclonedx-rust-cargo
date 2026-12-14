@@ -21,6 +21,7 @@ use super::{
 };
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Trigger {
     #[serde(rename = "bom-ref")]
@@ -234,6 +235,7 @@ impl FromXml for Trigger {
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Event {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -392,6 +394,7 @@ impl FromXml for Event {
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct Condition {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) description: Option<String>,

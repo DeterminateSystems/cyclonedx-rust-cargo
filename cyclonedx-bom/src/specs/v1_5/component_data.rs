@@ -44,6 +44,7 @@ use super::attachment::Attachment;
 ///
 /// bom-1.5.schema.json #definitions/componentData
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ComponentData {
     #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
@@ -281,6 +282,7 @@ impl FromXml for ComponentData {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DataContents {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -404,6 +406,7 @@ impl FromXml for DataContents {
 /// For more details see:
 /// https://cyclonedx.org/docs/1.5/json/#components_items_modelCard_modelParameters_datasets_items_oneOf_i0_graphics
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct GraphicsCollection {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) description: Option<String>,
@@ -579,6 +582,7 @@ impl FromXml for Collection {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 pub(crate) struct Graphic {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) name: Option<String>,

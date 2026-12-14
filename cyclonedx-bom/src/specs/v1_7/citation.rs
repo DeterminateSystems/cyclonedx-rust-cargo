@@ -93,6 +93,7 @@ impl FromXml for Citations {
 
 /// bom-1.7.schema.json #definitions/citation
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[cfg_attr(feature = "strict-deserialization", serde(deny_unknown_fields))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Citation {
     #[serde(rename = "bom-ref", skip_serializing_if = "Option::is_none")]
