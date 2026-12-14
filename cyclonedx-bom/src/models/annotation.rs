@@ -67,8 +67,8 @@ impl Validate for Annotation {
 pub enum Annotator {
     Organization(OrganizationalEntity),
     Individual(OrganizationalContact),
-    Component(Component),
-    Service(Service),
+    Component(Box<Component>),
+    Service(Box<Service>),
 }
 
 impl Validate for Annotator {
@@ -82,10 +82,10 @@ impl Validate for Annotator {
                 context.add_struct("contact", contact, version);
             }
             Annotator::Component(component) => {
-                context.add_struct("component", component, version);
+                context.add_struct("component", component.as_ref(), version);
             }
             Annotator::Service(service) => {
-                context.add_struct("service", service, version);
+                context.add_struct("service", service.as_ref(), version);
             }
         }
         context.into()

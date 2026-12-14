@@ -164,8 +164,8 @@ impl From<Annotation> for models::annotation::Annotation {
 pub(crate) enum Annotator {
     Organization(OrganizationalEntity),
     Individual(OrganizationalContact),
-    Component(Component),
-    Service(Service),
+    Component(Box<Component>),
+    Service(Box<Service>),
 }
 
 impl TryFrom<models::annotation::Annotator> for Annotator {
@@ -177,10 +177,12 @@ impl TryFrom<models::annotation::Annotator> for Annotator {
             models::annotation::Annotator::Individual(contact) => {
                 Ok(Self::Individual(contact.into()))
             }
-            models::annotation::Annotator::Component(component) => {
-                component.try_into().map(Self::Component)
+            models::annotation::Annotator::Component(component) => (*component)
+                .try_into()
+                .map(|component| Self::Component(Box::new(component))),
+            models::annotation::Annotator::Service(service) => {
+                Ok(Self::Service(Box::new((*service).into())))
             }
-            models::annotation::Annotator::Service(service) => Ok(Self::Service(service.into())),
         }
     }
 }
@@ -193,9 +195,11 @@ impl From<Annotator> for models::annotation::Annotator {
                 models::annotation::Annotator::Individual(contact.into())
             }
             Annotator::Component(component) => {
-                models::annotation::Annotator::Component(component.into())
+                models::annotation::Annotator::Component(Box::new((*component).into()))
             }
-            Annotator::Service(service) => models::annotation::Annotator::Service(service.into()),
+            Annotator::Service(service) => {
+                models::annotation::Annotator::Service(Box::new((*service).into()))
+            }
         }
     }
 }
@@ -244,20 +248,20 @@ impl FromXml for Annotator {
                 reader::XmlEvent::StartElement {
                     name, attributes, ..
                 } if name.local_name == COMPONENT_TAG => {
-                    annotator = Some(Self::Component(Component::read_xml_element(
+                    annotator = Some(Self::Component(Box::new(Component::read_xml_element(
                         event_reader,
                         &name,
                         &attributes,
-                    )?))
+                    )?)))
                 }
                 reader::XmlEvent::StartElement {
                     name, attributes, ..
                 } if name.local_name == SERVICE_TAG => {
-                    annotator = Some(Self::Service(Service::read_xml_element(
+                    annotator = Some(Self::Service(Box::new(Service::read_xml_element(
                         event_reader,
                         &name,
                         &attributes,
-                    )?))
+                    )?)))
                 }
                 reader::XmlEvent::EndElement { name } if &name == element_name => {
                     got_end_tag = true;
@@ -697,7 +701,7 @@ pub(crate) mod test {
             Annotation {
                 bom_ref: Some("annotation-2".to_string()),
                 subjects: vec!["component-b".to_string()],
-                annotator: Annotator::Service(example_service()),
+                annotator: Annotator::Service(Box::new(example_service())),
                 timestamp: "2024-04-07T07:01:00Z".to_string(),
                 text: "Service annotation text".to_string(),
                 signature: None,
@@ -705,7 +709,7 @@ pub(crate) mod test {
             Annotation {
                 bom_ref: Some("annotation-2".to_string()),
                 subjects: vec!["component-b".to_string()],
-                annotator: Annotator::Component(example_component()),
+                annotator: Annotator::Component(Box::new(example_component())),
                 timestamp: "2024-04-07T07:01:00Z".to_string(),
                 text: "Component annotation text".to_string(),
                 signature: None,

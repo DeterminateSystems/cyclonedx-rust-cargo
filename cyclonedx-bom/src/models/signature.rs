@@ -32,7 +32,7 @@ pub enum Signature {
     /// A signature chain consisting of multiple signatures
     Chain(Vec<Signer>),
     /// A single signature
-    Single(Signer),
+    Single(Box<Signer>),
 }
 
 impl Validate for Signature {
@@ -47,7 +47,9 @@ impl Validate for Signature {
             Signature::Chain(signers) => context
                 .add_list("Chain", signers, |signer| signer.validate_version(version))
                 .into(),
-            Signature::Single(signer) => context.add_struct("Single", signer, version).into(),
+            Signature::Single(signer) => context
+                .add_struct("Single", signer.as_ref(), version)
+                .into(),
         }
     }
 }
@@ -148,7 +150,7 @@ pub fn validate_key_type(key_type: &KeyType) -> Result<(), ValidationError> {
 impl Signature {
     /// Creates a single signature.
     pub fn single(algorithm: Algorithm, value: &str) -> Self {
-        Self::Single(Signer::new(algorithm, value))
+        Self::Single(Box::new(Signer::new(algorithm, value)))
     }
 
     /// Creates a chain of multiple signatures
