@@ -255,7 +255,7 @@ impl From<models::code::IdentifiableAction> for IdentifiableAction {
 impl From<IdentifiableAction> for models::code::IdentifiableAction {
     fn from(other: IdentifiableAction) -> Self {
         Self {
-            timestamp: other.timestamp.map(DateTime),
+            timestamp: other.timestamp.map(DateTime::new_normalized),
             name: other.name.map(NormalizedString::new_unchecked),
             email: other.email.map(NormalizedString::new_unchecked),
         }

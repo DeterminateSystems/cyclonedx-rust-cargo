@@ -440,6 +440,35 @@ fn deprecated_single_identity_object_is_written_as_a_list() {
 }
 
 #[test]
+fn lowercase_date_time_separators_are_written_in_uppercase() {
+    for version in V1_4_AND_LATER {
+        let input = wrap(
+            version,
+            json!({ "metadata": { "timestamp": "2024-01-01t12:00:00z" } }),
+        );
+        validate_json_with_schema(&input, version)
+            .unwrap_or_else(|e| panic!("the schema should accept this for {version}: {e:?}"));
+        let bom = Bom::parse_json_value_with_version(input, version).unwrap();
+
+        let mut xml = Vec::new();
+        bom.clone().output_as_xml(&mut xml, version).unwrap();
+        let xml = String::from_utf8(xml).unwrap();
+        assert!(
+            xml.contains("<timestamp>2024-01-01T12:00:00Z</timestamp>"),
+            "{version}: {xml}"
+        );
+
+        let mut json = Vec::new();
+        bom.output_as_json(&mut json, version).unwrap();
+        let json: Value = serde_json::from_slice(&json).unwrap();
+        assert_eq!(
+            json["metadata"]["timestamp"], "2024-01-01T12:00:00Z",
+            "{version}"
+        );
+    }
+}
+
+#[test]
 fn evidence_callstack_without_frames() {
     let component = |callstack: Value| {
         json!({

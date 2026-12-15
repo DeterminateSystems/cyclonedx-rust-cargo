@@ -699,28 +699,35 @@ pub struct Ikev2TransformTypes {
 
 impl Validate for Ikev2TransformTypes {
     fn validate_version(&self, version: SpecVersion) -> ValidationResult {
-        ValidationContext::new()
-            .add_list_option("encr", self.encr.as_ref(), |t: &Ikev2Transform<_>| {
-                t.validate_for(version)
-            })
-            .add_list_option("prf", self.prf.as_ref(), |t: &Ikev2Transform<_>| {
-                t.validate_for(version)
-            })
-            .add_list_option("integ", self.integ.as_ref(), |t: &Ikev2Transform<_>| {
-                t.validate_for(version)
-            })
-            .add_list_option("ke", self.ke.as_ref(), |t: &Ikev2Transform<_>| {
-                t.validate_for(version)
-            })
-            .add_list_option("auth", self.auth.as_ref(), |t: &Ikev2Transform<_>| {
-                t.validate_for(version)
-            })
-            .add_field_option("encr", self.encr.as_ref(), validate_ikev2_not_mixed)
-            .add_field_option("prf", self.prf.as_ref(), validate_ikev2_not_mixed)
-            .add_field_option("integ", self.integ.as_ref(), validate_ikev2_not_mixed)
-            .add_field_option("ke", self.ke.as_ref(), validate_ikev2_not_mixed)
-            .add_field_option("auth", self.auth.as_ref(), validate_ikev2_not_mixed)
-            .into()
+        let mut context = ValidationContext::new();
+        add_ikev2_transforms(&mut context, "encr", self.encr.as_ref(), version);
+        add_ikev2_transforms(&mut context, "prf", self.prf.as_ref(), version);
+        add_ikev2_transforms(&mut context, "integ", self.integ.as_ref(), version);
+        add_ikev2_transforms(&mut context, "ke", self.ke.as_ref(), version);
+        add_ikev2_transforms(&mut context, "auth", self.auth.as_ref(), version);
+        context.into()
+    }
+}
+
+/// Validates one IKEv2 transform list: a list that mixes references and transforms gets only that
+/// error, and any other list has each entry checked.
+///
+/// The two kinds of error cannot share the key of the list, so one list cannot get both.
+fn add_ikev2_transforms<T>(
+    context: &mut ValidationContext,
+    name: &str,
+    transforms: Option<&Vec<Ikev2Transform<T>>>,
+    version: SpecVersion,
+) {
+    match transforms {
+        Some(list) if validate_ikev2_not_mixed(list).is_err() => {
+            context.add_field(name, list, validate_ikev2_not_mixed);
+        }
+        _ => {
+            context.add_list_option(name, transforms, |transform: &Ikev2Transform<T>| {
+                transform.validate_for(version)
+            });
+        }
     }
 }
 
@@ -833,6 +840,31 @@ mod test {
                 .validate_version(SpecVersion::V1_7)
                 .passed()
         );
+    }
+
+    #[test]
+    fn it_should_reject_mixed_ikev2_transform_lists_before_1_7_without_panicking() {
+        let mixed = Ikev2TransformTypes {
+            auth: Some(vec![
+                Ikev2Transform::Reference(BomReference::new("crypto/auth")),
+                Ikev2Transform::Transform(Ikev2NamedTransform {
+                    name: Some("HMAC_SHA2_256_128".to_string()),
+                    algorithm: None,
+                }),
+            ]),
+            ..Default::default()
+        };
+        for version in [SpecVersion::V1_6, SpecVersion::V1_7] {
+            assert_eq!(
+                mixed.validate_version(version),
+                ValidationContext::new()
+                    .add_field("auth", (), |_| Err(ValidationError::new(
+                        "IKEv2 transforms cannot mix references and structured transforms"
+                    )))
+                    .into(),
+                "{version}"
+            );
+        }
     }
 
     #[test]

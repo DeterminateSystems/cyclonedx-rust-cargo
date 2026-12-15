@@ -150,7 +150,7 @@ impl From<Annotation> for models::annotation::Annotation {
             bom_ref: convert_optional(other.bom_ref),
             subjects: convert_vec(other.subjects),
             annotator: other.annotator.into(),
-            timestamp: DateTime(other.timestamp),
+            timestamp: DateTime::new_normalized(other.timestamp),
             text: other.text.clone(),
             signature: convert_optional(other.signature),
         }

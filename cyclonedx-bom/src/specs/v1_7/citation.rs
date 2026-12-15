@@ -133,7 +133,7 @@ impl From<Citation> for models::citation::Citation {
             bom_ref: other.bom_ref.map(BomReference),
             pointers: other.pointers,
             expressions: other.expressions,
-            timestamp: DateTime(other.timestamp),
+            timestamp: DateTime::new_normalized(other.timestamp),
             attributed_to: other.attributed_to.map(BomReference),
             process: other.process.map(BomReference),
             note: other.note,
