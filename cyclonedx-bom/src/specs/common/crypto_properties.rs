@@ -522,8 +522,8 @@ pub(crate) mod base {
                 serial_number: other.serial_number,
                 subject_name: other.subject_name,
                 issuer_name: other.issuer_name,
-                not_valid_before: other.not_valid_before.map(DateTime),
-                not_valid_after: other.not_valid_after.map(DateTime),
+                not_valid_before: other.not_valid_before.map(DateTime::new_normalized),
+                not_valid_after: other.not_valid_after.map(DateTime::new_normalized),
                 signature_algorithm_ref: other.signature_algorithm_ref.map(BomReference),
                 subject_public_key_ref: other.subject_public_key_ref.map(BomReference),
                 certificate_format: other.certificate_format,
@@ -543,23 +543,23 @@ pub(crate) mod base {
                 #[versioned("1.6")]
                 creation_date: None,
                 #[versioned("1.7")]
-                creation_date: other.creation_date.map(DateTime),
+                creation_date: other.creation_date.map(DateTime::new_normalized),
                 #[versioned("1.6")]
                 activation_date: None,
                 #[versioned("1.7")]
-                activation_date: other.activation_date.map(DateTime),
+                activation_date: other.activation_date.map(DateTime::new_normalized),
                 #[versioned("1.6")]
                 deactivation_date: None,
                 #[versioned("1.7")]
-                deactivation_date: other.deactivation_date.map(DateTime),
+                deactivation_date: other.deactivation_date.map(DateTime::new_normalized),
                 #[versioned("1.6")]
                 revocation_date: None,
                 #[versioned("1.7")]
-                revocation_date: other.revocation_date.map(DateTime),
+                revocation_date: other.revocation_date.map(DateTime::new_normalized),
                 #[versioned("1.6")]
                 destruction_date: None,
                 #[versioned("1.7")]
-                destruction_date: other.destruction_date.map(DateTime),
+                destruction_date: other.destruction_date.map(DateTime::new_normalized),
                 #[versioned("1.6")]
                 certificate_extensions: None,
                 #[versioned("1.7")]
@@ -1238,10 +1238,10 @@ pub(crate) mod base {
                     .state
                     .map(m::RelatedCryptoMaterialState::new_unchecked),
                 algorithm_ref: other.algorithm_ref.map(BomReference),
-                creation_date: other.creation_date.map(DateTime),
-                activation_date: other.activation_date.map(DateTime),
-                update_date: other.update_date.map(DateTime),
-                expiration_date: other.expiration_date.map(DateTime),
+                creation_date: other.creation_date.map(DateTime::new_normalized),
+                activation_date: other.activation_date.map(DateTime::new_normalized),
+                update_date: other.update_date.map(DateTime::new_normalized),
+                expiration_date: other.expiration_date.map(DateTime::new_normalized),
                 value: other.value,
                 size: other.size,
                 format: other.format,

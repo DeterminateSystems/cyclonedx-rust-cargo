@@ -113,7 +113,7 @@ pub(crate) mod base {
     impl From<Metadata> for models::metadata::Metadata {
         fn from(other: Metadata) -> Self {
             Self {
-                timestamp: other.timestamp.map(DateTime),
+                timestamp: other.timestamp.map(DateTime::new_normalized),
                 tools: convert_optional(other.tools),
                 authors: convert_optional_vec(other.authors),
                 component: convert_optional(other.component),

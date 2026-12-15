@@ -72,8 +72,8 @@ impl From<Licensing> for models::license::Licensing {
                     .map(|l| models::license::LicenseType::new_unchecked(l))
                     .collect()
             }),
-            last_renewal: other.last_renewal.map(DateTime),
-            expiration: other.expiration.map(DateTime),
+            last_renewal: other.last_renewal.map(DateTime::new_normalized),
+            expiration: other.expiration.map(DateTime::new_normalized),
         }
     }
 }

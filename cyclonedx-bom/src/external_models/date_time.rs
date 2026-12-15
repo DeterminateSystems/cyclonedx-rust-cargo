@@ -59,6 +59,23 @@ pub fn validate_date_time(date_time: &DateTime) -> Result<(), ValidationError> {
 }
 
 impl DateTime {
+    /// Keeps `value`, but writes the lowercase `t` and `z` that RFC 3339 allows as `T` and `Z`.
+    ///
+    /// JSON Schema's `date-time` accepts both cases, but XML Schema's `xs:dateTime` accepts only
+    /// uppercase, so a BOM read from JSON could not otherwise be written as valid XML.
+    /// A value that is not an RFC 3339 date-time stays as it is.
+    pub(crate) fn new_normalized(value: String) -> Self {
+        if value.contains(['t', 'z'])
+            && OffsetDateTime::parse(&value, &Iso8601::DEFAULT).is_err()
+            && OffsetDateTime::parse(&value, &Rfc3339).is_ok()
+        {
+            // An RFC 3339 date-time has no other letters
+            Self(value.to_ascii_uppercase())
+        } else {
+            Self(value)
+        }
+    }
+
     pub fn now() -> Result<Self, DateTimeError> {
         let now = OffsetDateTime::now_utc()
             .format(&Iso8601::DEFAULT)
@@ -72,7 +89,7 @@ impl TryFrom<String> for DateTime {
 
     fn try_from(value: String) -> Result<Self, Self::Error> {
         match parse_date_time(&value) {
-            Ok(_) => Ok(Self(value)),
+            Ok(_) => Ok(Self::new_normalized(value)),
             Err(e) => Err(DateTimeError::InvalidDateTime(format!(
                 "DateTime does not conform to ISO 8601: {}",
                 e
@@ -139,5 +156,22 @@ mod test {
             );
         }
         assert!(validate_date_time(&DateTime("2024-01-01 12:00:00".to_string())).is_err());
+    }
+
+    #[test]
+    fn it_should_write_lowercase_rfc_3339_separators_in_uppercase() {
+        for (value, expected) in [
+            ("2024-01-01t12:00:00z", "2024-01-01T12:00:00Z"),
+            ("2024-01-01T12:00:00z", "2024-01-01T12:00:00Z"),
+            ("2024-01-01t12:00:00.5+02:00", "2024-01-01T12:00:00.5+02:00"),
+            ("2024-01-01T12:00:00Z", "2024-01-01T12:00:00Z"),
+            ("not a date-time", "not a date-time"),
+        ] {
+            assert_eq!(DateTime::new_normalized(value.to_string()).0, expected);
+            if expected != "not a date-time" {
+                let date_time: DateTime = value.to_string().try_into().unwrap();
+                assert_eq!(date_time.to_string(), expected);
+            }
+        }
     }
 }
