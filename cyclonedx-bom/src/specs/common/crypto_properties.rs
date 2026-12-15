@@ -928,6 +928,15 @@ pub(crate) mod base {
                 Ok(())
             })?;
 
+            if state.is_some() && (name.is_some() || description.is_some()) {
+                return Err(XmlReadError::UnexpectedElementReadError {
+                    error: format!(
+                        "a certificate state has either `{STATE_TAG}` or `{NAME_TAG}` and `{DESCRIPTION_TAG}`, not both"
+                    ),
+                    element: element_name.local_name.to_string(),
+                });
+            }
+
             match (state, name) {
                 (Some(state), _) => Ok(Self::Predefined { state, reason }),
                 (None, Some(name)) => Ok(Self::Custom {
@@ -1067,6 +1076,16 @@ pub(crate) mod base {
                 }
                 Ok(())
             })?;
+
+            if (common_name.is_some() || common_value.is_some())
+                && (custom_name.is_some() || custom_value.is_some())
+            {
+                return Err(XmlReadError::UnexpectedElementReadError {
+                    error: "a certificate extension is either common or custom, not both"
+                        .to_string(),
+                    element: element_name.local_name.to_string(),
+                });
+            }
 
             match (common_name, custom_name) {
                 (Some(common_extension_name), _) => Ok(Self::Common {
