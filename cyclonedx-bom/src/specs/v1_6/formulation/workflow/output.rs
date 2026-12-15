@@ -141,6 +141,7 @@ impl FromXml for Output {
         let mut target = None;
         let mut properties = None;
 
+        let mut required_elements = 0;
         let mut got_end_tag = false;
         while !got_end_tag {
             let next_element = event_reader.next().map_err(to_xml_read_error(OUTPUT_TAG))?;
@@ -151,6 +152,7 @@ impl FromXml for Output {
                     ..
                 } => match name.local_name.as_str() {
                     RESOURCE_TAG => {
+                        required_elements += 1;
                         required = Some(RequiredOutputField::Resource {
                             resource: ResourceReference::read_xml_element(
                                 event_reader,
@@ -160,6 +162,7 @@ impl FromXml for Output {
                         })
                     }
                     ENVIRONMENT_VARS_TAG => {
+                        required_elements += 1;
                         required = Some(RequiredOutputField::EnvironmentVars {
                             environment_vars: EnvironmentVars::read_xml_element(
                                 event_reader,
@@ -169,6 +172,7 @@ impl FromXml for Output {
                         });
                     }
                     DATA_TAG => {
+                        required_elements += 1;
                         required = Some(RequiredOutputField::Data {
                             data: Attachment::read_xml_element(event_reader, name, attributes)?,
                         });
@@ -207,6 +211,13 @@ impl FromXml for Output {
                 }
                 unexpected => return Err(unexpected_element_error(element_name, unexpected)),
             }
+        }
+
+        if required_elements > 1 {
+            return Err(XmlReadError::UnexpectedElementReadError {
+                error: format!("an output has exactly one of `{RESOURCE_TAG}`, `{ENVIRONMENT_VARS_TAG}` or `{DATA_TAG}`"),
+                element: element_name.local_name.to_string(),
+            });
         }
 
         let required = required

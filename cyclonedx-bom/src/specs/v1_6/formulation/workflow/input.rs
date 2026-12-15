@@ -147,6 +147,7 @@ impl FromXml for Input {
         let mut target = None;
         let mut properties = None;
 
+        let mut required_elements = 0;
         let mut got_end_tag = false;
         while !got_end_tag {
             let next_element = event_reader.next().map_err(to_xml_read_error(INPUT_TAG))?;
@@ -157,6 +158,7 @@ impl FromXml for Input {
                     ..
                 } => match name.local_name.as_str() {
                     RESOURCE_TAG => {
+                        required_elements += 1;
                         required = Some(RequiredInputField::Resource {
                             resource: ResourceReference::read_xml_element(
                                 event_reader,
@@ -166,11 +168,13 @@ impl FromXml for Input {
                         })
                     }
                     PARAMETERS_TAG => {
+                        required_elements += 1;
                         required = Some(RequiredInputField::Parameters {
                             parameters: read_list_tag(event_reader, name, PARAMETER_TAG)?,
                         });
                     }
                     ENVIRONMENT_VARS_TAG => {
+                        required_elements += 1;
                         required = Some(RequiredInputField::EnvironmentVars {
                             environment_vars: EnvironmentVars::read_xml_element(
                                 event_reader,
@@ -180,6 +184,7 @@ impl FromXml for Input {
                         });
                     }
                     DATA_TAG => {
+                        required_elements += 1;
                         required = Some(RequiredInputField::Data {
                             data: Attachment::read_xml_element(event_reader, name, attributes)?,
                         });
@@ -217,6 +222,13 @@ impl FromXml for Input {
                 }
                 unexpected => return Err(unexpected_element_error(element_name, unexpected)),
             }
+        }
+
+        if required_elements > 1 {
+            return Err(XmlReadError::UnexpectedElementReadError {
+                error: format!("an input has exactly one of `{RESOURCE_TAG}`, `{PARAMETERS_TAG}`, `{ENVIRONMENT_VARS_TAG}` or `{DATA_TAG}`"),
+                element: element_name.local_name.to_string(),
+            });
         }
 
         let required = required

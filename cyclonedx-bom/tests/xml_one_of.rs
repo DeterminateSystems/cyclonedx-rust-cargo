@@ -154,3 +154,24 @@ fn formulation_input_parameters_are_read_from_xml() {
         );
     }
 }
+
+#[test]
+fn formulation_input_or_output_with_several_choices_is_rejected() {
+    let resource = json!({ "resource": { "ref": "component-1" } });
+    for version in V1_5_AND_LATER {
+        for key in ["inputs", "outputs"] {
+            let xml = xml_of(version, workflow_with(json!({ key: [resource] })));
+            assert_insertion_is_rejected(version, &xml, "</resource>", "<data>text</data>");
+        }
+        let xml = xml_of(
+            version,
+            workflow_with(json!({ "inputs": [{ "parameters": [{ "name": "level" }] }] })),
+        );
+        assert_insertion_is_rejected(
+            version,
+            &xml,
+            "</parameters>",
+            "<resource><ref>component-1</ref></resource>",
+        );
+    }
+}
