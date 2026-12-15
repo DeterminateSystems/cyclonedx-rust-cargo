@@ -7,8 +7,9 @@ use crate::{
     specs::{common::property::Properties, v1_6::attachment::Attachment},
     utilities::{convert_optional, convert_vec},
     xml::{
-        read_simple_tag, to_xml_read_error, unexpected_element_error, write_close_tag,
-        write_list_tag, write_simple_tag, write_start_tag, FromXml, ToInnerXml, ToXml,
+        read_list_tag, read_simple_tag, to_xml_read_error, unexpected_element_error,
+        write_close_tag, write_list_tag, write_simple_tag, write_start_tag, FromXml, ToInnerXml,
+        ToXml,
     },
 };
 
@@ -163,6 +164,11 @@ impl FromXml for Input {
                                 attributes,
                             )?,
                         })
+                    }
+                    PARAMETERS_TAG => {
+                        required = Some(RequiredInputField::Parameters {
+                            parameters: read_list_tag(event_reader, name, PARAMETER_TAG)?,
+                        });
                     }
                     ENVIRONMENT_VARS_TAG => {
                         required = Some(RequiredInputField::EnvironmentVars {

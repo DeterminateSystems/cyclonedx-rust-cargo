@@ -125,3 +125,32 @@ fn certificate_extension_mixing_choices_is_rejected() {
         "<commonExtensionValue>digitalSignature</commonExtensionValue>",
     );
 }
+
+const V1_5_AND_LATER: [SpecVersion; 3] = [SpecVersion::V1_5, SpecVersion::V1_6, SpecVersion::V1_7];
+
+fn workflow_with(io: Value) -> Value {
+    let mut workflow =
+        json!({ "bom-ref": "workflow-1", "uid": "workflow-1", "taskTypes": ["build"] });
+    workflow
+        .as_object_mut()
+        .unwrap()
+        .extend(io.as_object().unwrap().clone());
+    json!({ "formulation": [{ "workflows": [workflow] }] })
+}
+
+#[test]
+fn formulation_input_parameters_are_read_from_xml() {
+    let inputs = json!([{ "parameters": [{ "name": "level", "value": "3" }] }]);
+    for version in V1_5_AND_LATER {
+        let xml = xml_of(version, workflow_with(json!({ "inputs": inputs })));
+        let bom = Bom::parse_from_xml_with_version(xml.as_bytes(), version)
+            .unwrap_or_else(|e| panic!("{version}: {e}"));
+        let mut output = Vec::new();
+        bom.output_as_json(&mut output, version).unwrap();
+        let output: Value = serde_json::from_slice(&output).unwrap();
+        assert_eq!(
+            output["formulation"][0]["workflows"][0]["inputs"], inputs,
+            "{version}"
+        );
+    }
+}
